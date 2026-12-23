@@ -3,72 +3,86 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>График доставок — визуальная проверка</title>
+<title>График доставок — по времени и стартовым точкам</title>
 <style>
   :root{
     --bg:#f5f6f8; --card:#fff; --line:#dfe3e8; --muted:#667085; --text:#101828;
+    --accent:#2563eb; --warn:#9a3412;
     --yandex:#f5c518; --bulgakov:#2e7d32; --rtk:#1565c0;
-    --rc:#6b7280; --store:#2563eb; --donor:#7c3aed; --recipient:#0f766e; --rc4:#ea580c;
   }
   *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Arial,sans-serif;font-size:14px}
-  header{padding:18px 20px 10px;background:#fff;border-bottom:1px solid var(--line)}
-  h1{font-size:20px;margin:0 0 4px}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Arial,sans-serif;font-size:14px;line-height:1.4}
+  header{padding:16px 20px;background:#fff;border-bottom:1px solid var(--line)}
+  h1{font-size:19px;margin:0 0 4px}
   .sub{color:var(--muted);font-size:13px}
-  .stats{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
-  .stat{background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:13px}
-  .stat b{font-size:16px;display:block}
-  .filters{position:sticky;top:0;z-index:10;background:#fff;border-bottom:1px solid var(--line);padding:10px 20px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-  select,input[type=search]{padding:7px 9px;border:1px solid #cfd4dc;border-radius:8px;background:#fff;font-size:13px;min-width:120px}
+  .filters{position:sticky;top:0;z-index:10;background:#fff;border-bottom:1px solid var(--line);padding:8px 20px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  select,input[type=search]{padding:6px 9px;border:1px solid #cfd4dc;border-radius:6px;background:#fff;font-size:13px}
   input[type=search]{min-width:240px}
-  .tabs{display:flex;gap:6px;padding:12px 20px 0}
-  .tab{padding:8px 14px;border:1px solid var(--line);border-bottom:none;border-radius:8px 8px 0 0;background:#eef1f5;cursor:pointer;font-size:13px}
-  .tab.active{background:#fff;font-weight:600}
-  main{padding:12px 20px 40px}
-  .panel{display:none}
-  .panel.active{display:block}
-  .route-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:12px}
-  .route-card{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
-  .route-head{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line);background:#fafbfc}
-  .time{font-weight:700;font-size:15px}
-  .rid{font-weight:700;background:#eef2f7;border-radius:6px;padding:2px 7px}
-  .badge{border-radius:999px;padding:2px 8px;font-size:12px;font-weight:600;white-space:nowrap}
-  .carrier-yandex{background:var(--yandex);color:#111}
-  .carrier-bulgakov{background:var(--bulgakov);color:#fff}
-  .carrier-rtk{background:var(--rtk);color:#fff}
-  .day{background:#eef1f5;color:#344054}
-  .origin{color:var(--muted);font-size:12px}
-  .prelim{background:#fff4e5;color:#9a3412;border:1px solid #fed7aa}
-  .stops{padding:6px 12px 10px}
-  .stop{display:flex;gap:8px;padding:7px 0;border-bottom:1px dashed #e5e7eb}
-  .stop:last-child{border-bottom:none}
-  .stop .num{width:22px;height:22px;border-radius:50%;background:#eef2f7;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex:0 0 auto}
-  .stop-name{font-weight:600}
-  .role{border-radius:6px;padding:1px 6px;font-size:11px;font-weight:600;margin-left:4px}
-  .role-rc{background:#e5e7eb;color:#374151}
-  .role-store{background:#dbeafe;color:#1e40af}
-  .role-donor{background:#ede9fe;color:#5b21b6}
-  .role-recipient{background:#ccfbf1;color:#115e59}
-  .role-rc4{background:#ffedd5;color:#9a3412}
-  .addr{color:#475467;font-size:12px;margin-top:2px}
-  .phone{color:#1d4ed8;font-size:12px;margin-top:2px}
-  .note{color:#9a3412;font-size:12px;margin-top:2px;font-style:italic}
-  table{width:100%;border-collapse:collapse;background:#fff;font-size:13px;border:1px solid var(--line)}
-  th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
-  th{background:#eef1f5;position:sticky;top:58px}
-  .check-block{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
-  .ok{color:#166534;font-weight:600}
-  .warn{color:#9a3412;font-weight:600}
-  .empty{color:var(--muted);padding:20px;text-align:center}
+  main{padding:16px 20px 40px;max-width:1400px;margin:0 auto}
+
+  .time-block{background:var(--card);border:1px solid var(--line);border-radius:10px;margin-bottom:14px;overflow:hidden}
+  .time-head{display:flex;align-items:center;gap:12px;padding:10px 16px;background:#eef4fb;border-bottom:1px solid var(--line)}
+  .time-head h2{margin:0;font-size:20px;font-weight:700;letter-spacing:.5px}
+  .time-head .count{color:var(--muted);font-size:12px}
+
+  .origin-block{padding:0}
+  .origin-head{padding:8px 16px;background:#f8fafc;border-bottom:1px solid var(--line);font-weight:600;font-size:14px}
+  .origin-head .origin-name{color:var(--accent)}
+  .origin-head .origin-addr{color:var(--muted);font-weight:400;font-size:12px;margin-left:8px}
+
+  .route-row{display:grid;grid-template-columns:60px 90px 110px 1fr;gap:8px;padding:8px 16px;border-bottom:1px solid #eef1f5;cursor:pointer;align-items:start;transition:background .1s}
+  .route-row:hover{background:#f0f6ff}
+  .route-row:last-child{border-bottom:none}
+  .route-row.open{background:#f0f6ff}
+  .r-num{font-weight:700;font-size:15px}
+  .r-num .was{font-weight:400;color:var(--muted);font-size:11px;display:block}
+  .carrier{display:inline-block;padding:2px 8px;border-radius:10px;font-size:12px;font-weight:600;white-space:nowrap}
+  .carrier-Яндекс{background:var(--yandex);color:#111}
+  .carrier-Булгаков{background:var(--bulgakov);color:#fff}
+  .carrier-РТК{background:var(--rtk);color:#fff}
+  .r-days{font-size:12px;color:var(--muted)}
+  .r-days .prelim{color:var(--warn);font-style:italic}
+  .r-chain{font-size:13px;color:#344054}
+  .r-chain .stopname{white-space:nowrap}
+  .r-chain .arrow{color:#98a2b3;margin:0 4px}
+  .r-chain .rc-end{color:var(--muted)}
+  .r-chevron{color:#98a2b3;margin-left:auto}
+
+  .route-detail{display:none;padding:10px 16px 14px 90px;background:#fbfdff;border-bottom:1px solid #eef1f5}
+  .route-detail.open{display:block}
+  .stop-list{list-style:none;margin:0;padding:0}
+  .stop-list li{display:grid;grid-template-columns:28px 1fr;gap:10px;padding:6px 0;border-bottom:1px dashed #e5e7eb}
+  .stop-list li:last-child{border-bottom:none}
+  .stop-list .snum{width:24px;height:24px;border-radius:50%;background:#eef2f7;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700}
+  .stop-list .sname{font-weight:600}
+  .stop-list .srole{display:inline-block;border-radius:5px;padding:1px 6px;font-size:10px;font-weight:600;margin-left:6px;vertical-align:middle}
+  .srole-РЦ{background:#e5e7eb;color:#374151}
+  .srole-Магазин{background:#dbeafe;color:#1e40af}
+  .srole-Донор{background:#ede9fe;color:#5b21b6}
+  .srole-Получатель{background:#ccfbf1;color:#115e59}
+  .srole-РЦ4{background:#ffedd5;color:#9a3412}
+  .stop-list .saddr{color:#475467;font-size:12px;margin-top:2px}
+  .stop-list .sphone{color:#1d4ed8;font-size:12px;margin-top:1px}
+  .stop-list .scoords{color:#667085;font-size:11px;margin-top:1px;font-family:ui-monospace,Consolas,monospace}
+  .stop-list .snote{color:var(--warn);font-size:12px;margin-top:2px;font-style:italic}
+
+  .empty{color:var(--muted);padding:30px;text-align:center;background:var(--card);border:1px solid var(--line);border-radius:10px}
   .small{font-size:12px;color:var(--muted)}
-  a{color:#1d4ed8}
+  a{color:#1d4ed8;text-decoration:none}
+  a:hover{text-decoration:underline}
+
+  @media (max-width:720px){
+    .route-row{grid-template-columns:48px 1fr;gap:4px 10px}
+    .r-days,.r-chevron{grid-column:2}
+    .r-chain{grid-column:1/-1}
+    .route-detail{padding-left:16px}
+  }
 </style>
 </head>
 <body>
 <header>
-  <h1>График доставок заказов — визуальная проверка</h1>
-  <div class="sub">Первая версия. Все точки, маршруты, время и перевозчики взяты из присланных файлов и справочника РЦ. Транзиты РТК помечены как предварительные.</div>
-  <div class="stats" id="stats"></div>
+  <h1>График доставок — по времени и стартовым точкам</h1>
+  <div class="sub">Клик по маршруту — раскрыть адреса, телефоны, координаты.</div>
 </header>
 
 <div class="filters">
@@ -76,42 +90,13 @@
     <option value="">Любой день</option>
     <option value="weekdays">Будни</option>
     <option value="weekends">Выходные</option>
-    <option value="daily">Только ежедневные</option>
   </select>
   <select id="fCarrier"><option value="">Все перевозчики</option></select>
-  <select id="fOrigin"><option value="">Все РЦ</option></select>
-  <select id="fTime"><option value="">Всё время</option></select>
-  <select id="fRoute"><option value="">Все маршруты</option></select>
-  <input id="fSearch" type="search" placeholder="Поиск: точка, адрес, телефон, №">
+  <select id="fOrigin"><option value="">Все стартовые точки</option></select>
+  <input id="fSearch" type="search" placeholder="Поиск: точка, адрес, телефон, № маршрута">
 </div>
 
-<div class="tabs">
-  <button class="tab active" data-tab="routes">Маршруты</button>
-  <button class="tab" data-tab="stops">Остановки</button>
-  <button class="tab" data-tab="check">Проверка</button>
-</div>
-
-<main>
-  <section class="panel active" id="panel-routes">
-    <div class="route-grid" id="routeGrid"></div>
-  </section>
-
-  <section class="panel" id="panel-stops">
-    <table>
-      <thead>
-        <tr>
-          <th>День</th><th>Время</th><th>РЦ</th><th>Перевозчик</th><th>№</th><th>Ост.</th>
-          <th>Точка</th><th>Роль</th><th>Адрес</th><th>Телефон</th><th>Координаты</th>
-        </tr>
-      </thead>
-      <tbody id="stopsBody"></tbody>
-    </table>
-  </section>
-
-  <section class="panel" id="panel-check">
-    <div id="checkContent"></div>
-  </section>
-</main>
+<main id="root"></main>
 
 <script>
 const POINTS = {
@@ -119,7 +104,7 @@ const POINTS = {
   TOM:{name:"Томилино",role:"РЦ",address:"Московская область, г.о. Люберцы, пгт Томилино, территория Логистический Центр, к38",lat:55.642838,lon:37.925800,phone:"79252446096"},
   MASH:{name:"Машково",role:"РЦ",address:"Московская область, г.о. Люберцы, д. Машково, Машковский проезд, 12",lat:55.681470,lon:37.981381,phone:""},
   MAR:{name:"Марусино",role:"РЦ",address:"Московская область, г.о. Люберцы, пгт Красково, Ново-Марусинский проезд, 4",lat:55.686163,lon:37.985513,phone:""},
-  SAB:{name:"Сабурово (РЦ4)",role:"РЦ4 / донор+получатель",address:"г. Москва, Каширское шоссе, д. 53, к. 1",lat:55.639115,lon:37.691216,phone:""},
+  SAB:{name:"Сабурово (РЦ4)",role:"РЦ4",address:"г. Москва, Каширское шоссе, д. 53, к. 1",lat:55.639115,lon:37.691216,phone:""},
   BRAT:{name:"Братиславская",role:"Магазин",address:"г. Москва, ул. Братиславская, д. 14",lat:55.659124,lon:37.755015,phone:"79661826755"},
   PEROVO:{name:"Перово",role:"Магазин",address:"г. Москва, 2-я Владимирская ул., 6, корп. 1",lat:55.761740,lon:37.777760,phone:"79661826695"},
   NEKRASOVKA:{name:"Некрасовка",role:"Магазин",address:"г. Москва, ул. Вертолетчиков, д. 4, корп. 6",lat:55.702805,lon:37.946643,phone:"79637147017"},
@@ -135,9 +120,9 @@ const POINTS = {
   ODINTSOVO:{name:"Одинцово",role:"Магазин",address:"Московская область, г. Одинцово, Можайское шоссе, д. 121",lat:55.681920,lon:37.290424,phone:"74951086700"},
   LOBNENSKAYA:{name:"Лобненская",role:"Магазин",address:"г. Москва, ул. Лобненская, д. 4А",lat:55.889881,lon:37.537676,phone:"79030093525",note:"въезд со стороны ул. Софьи Ковалевской, КПП с охраной, говорить «на разгрузку в автозапчасти»"},
   OSTASHKOVSKAYA:{name:"Осташковская",role:"Магазин",address:"г. Москва, ул. Осташковская, д. 22",lat:55.886342,lon:37.676026,phone:"79030155125"},
-  MKAD86_SERVICE:{name:"МКАД 86, Автосервис",role:"Получатель",address:"г. Москва, МКАД, 86-й километр, вл13с2",lat:null,lon:null,phone:"74959557988",note:"Автосервис, позвонить перед прибытием"},
-  MKAD86_STORE:{name:"МКАД 86, магазин",role:"Донор",address:"Московская область, г.о. Мытищи, пос. Нагорное, Липкинское шоссе, 1Б",lat:null,lon:null,phone:"79264000019",note:"заезд со стороны МКАД, на кругу 2-й съезд, от охранника позвонить получателю +79264000019"},
-  GRANT:{name:"Котельники (Грант)",role:"Магазин",address:"Московская область, г. Люберцы, Новорязанское шоссе, д. 3",lat:null,lon:null,phone:"79253561470",note:"Магазин Грант, выгрузка на склад"}
+  MKAD86_SERVICE:{name:"МКАД 86, Автосервис",role:"Получатель",address:"г. Москва, МКАД, 86-й километр, вл13с2",lat:null,lon:null,phone:"74959557988",note:"позвонить перед прибытием"},
+  MKAD86_STORE:{name:"МКАД 86, магазин (донор)",role:"Донор",address:"Московская область, г.о. Мытищи, пос. Нагорное, Липкинское шоссе, 1Б",lat:null,lon:null,phone:"79264000019",note:"заезд со стороны МКАД, на кругу 2-й съезд, от охранника позвонить получателю"},
+  GRANT:{name:"Котельники (Грант)",role:"Магазин",address:"Московская область, г. Люберцы, Новорязанское шоссе, д. 3",lat:null,lon:null,phone:"79253561470",note:"выгрузка на склад"}
 };
 
 const ROUTES = [
@@ -166,224 +151,141 @@ const ROUTES = [
   {id:"4",orig:"4",carrier:"Булгаков",days:"weekends",origin:"TOM",time:"08:30",stops:["OKTYABRSKY","KRASNAYA_GORKA","NEKRASOVKA","TOM"]},
   {id:"8",orig:"8",carrier:"Булгаков",days:"weekends",origin:"TOM",time:"09:00",stops:["PROFSOYUZNAYA","SOSENSKOE","KHIMKI","TOM"]},
   {id:"10",orig:"10",carrier:"Булгаков",days:"weekends",origin:"TOM",time:"09:00",stops:["KRASNOGORSK","ODINTSOVO","TOM"]},
-  // РТК — транзиты (предварительно)
+  // РТК — транзиты
   {id:"25",orig:"25",carrier:"РТК",days:"daily",origin:"KETCH",time:"11:00",stops:["TOM"],prelim:true},
   {id:"26",orig:"26",carrier:"РТК",days:"daily",origin:"MAR",time:"13:00",stops:["TOM"],prelim:true},
   {id:"27",orig:"27",carrier:"РТК",days:"daily",origin:"MASH",time:"13:00",stops:["TOM"],prelim:true},
   {id:"28",orig:"28",carrier:"РТК",days:"daily",origin:"MASH",time:"17:00",stops:["TOM"],prelim:true}
 ];
 
-const DAY_LABEL = {daily:"Ежедневно",weekdays:"Будни",weekends:"Выходные"};
-const ROLE_CLASS = {"РЦ":"role-rc","Магазин":"role-store","Донор":"role-donor","Получатель":"role-recipient","РЦ4 / донор+получатель":"role-rc4"};
+const DAY_LABEL={daily:"ежедневно",weekdays:"будни",weekends:"выходные"};
+const ORIGIN_ORDER=["KETCH","TOM","MAR","MASH","SAB"];
 
-function fmtPhone(p){
-  if(!p) return "—";
-  const d = String(p).replace(/\D/g,"");
-  if(d.length===11 && d[0]==="7") return `+7 (${d.slice(1,4)}) ${d.slice(4,7)}-${d.slice(7,9)}-${d.slice(9,11)}`;
-  return p;
-}
-function fmtCoords(p){
-  if(p.lat==null || p.lon==null) return "—";
-  return `${p.lat}, ${p.lon}`;
-}
-function carrierClass(c){
-  return c==="Яндекс" ? "carrier-yandex" : c==="Булгаков" ? "carrier-bulgakov" : "carrier-rtk";
-}
-function routeMatchesDay(r, f){
-  if(!f) return true;
-  if(f==="daily") return r.days==="daily";
-  if(f==="weekdays") return r.days==="daily" || r.days==="weekdays";
-  if(f==="weekends") return r.days==="daily" || r.days==="weekends";
-  return true;
-}
+function timeKey(t){ const [h,m]=t.split(":").map(Number); return h*60+m; }
+function fmtPhone(p){ if(!p) return "—"; const d=String(p).replace(/\D/g,""); if(d.length===11&&d[0]==="7") return `+7 (${d.slice(1,4)}) ${d.slice(4,7)}-${d.slice(7,9)}-${d.slice(9,11)}`; return p; }
+function routeMatchesDay(r,f){ if(!f) return true; if(f==="weekdays") return r.days==="daily"||r.days==="weekdays"; if(f==="weekends") return r.days==="daily"||r.days==="weekends"; return true; }
 
 const fDay=document.getElementById("fDay"), fCarrier=document.getElementById("fCarrier"),
-      fOrigin=document.getElementById("fOrigin"), fTime=document.getElementById("fTime"),
-      fRoute=document.getElementById("fRoute"), fSearch=document.getElementById("fSearch");
+      fOrigin=document.getElementById("fOrigin"), fSearch=document.getElementById("fSearch");
 
-function uniq(arr){ return [...new Set(arr)]; }
-function fillSelect(el, values, labelFn){
-  values.forEach(v=>{
-    const o=document.createElement("option");
-    o.value=v; o.textContent=labelFn?labelFn(v):v;
-    el.appendChild(o);
-  });
-}
-fillSelect(fCarrier, uniq(ROUTES.map(r=>r.carrier)));
-fillSelect(fOrigin, uniq(ROUTES.map(r=>r.origin)), k=>POINTS[k].name);
-fillSelect(fTime, uniq(ROUTES.map(r=>r.time)).sort());
-fillSelect(fRoute, uniq(ROUTES.map(r=>r.id)));
+[...new Set(ROUTES.map(r=>r.carrier))].forEach(c=>{
+  const o=document.createElement("option"); o.value=c; o.textContent=c; fCarrier.appendChild(o);
+});
+[...new Set(ROUTES.map(r=>r.origin))]
+  .sort((a,b)=>ORIGIN_ORDER.indexOf(a)-ORIGIN_ORDER.indexOf(b))
+  .forEach(k=>{ const o=document.createElement("option"); o.value=k; o.textContent=POINTS[k].name; fOrigin.appendChild(o); });
 
-function filteredRoutes(){
-  const day=fDay.value, carrier=fCarrier.value, origin=fOrigin.value, time=fTime.value, route=fRoute.value;
+function filterRoutes(){
+  const day=fDay.value, carrier=fCarrier.value, origin=fOrigin.value;
   const q=fSearch.value.trim().toLowerCase();
   return ROUTES.filter(r=>{
     if(!routeMatchesDay(r,day)) return false;
     if(carrier && r.carrier!==carrier) return false;
     if(origin && r.origin!==origin) return false;
-    if(time && r.time!==time) return false;
-    if(route && r.id!==route) return false;
     if(q){
-      const hay=[r.id,r.orig,r.carrier,POINTS[r.origin].name,r.time,...r.stops.map(s=>POINTS[s].name+" "+POINTS[s].address+" "+POINTS[s].phone)].join(" ").toLowerCase();
+      const hay=[r.id,r.orig,r.carrier,POINTS[r.origin].name,r.time,...r.stops.map(s=>POINTS[s].name+" "+POINTS[s].address+" "+(POINTS[s].phone||""))].join(" ").toLowerCase();
       if(!hay.includes(q)) return false;
     }
     return true;
-  }).sort((a,b)=> a.time.localeCompare(b.time) || a.carrier.localeCompare(b.carrier) || a.id.localeCompare(b.id));
+  });
 }
 
-function renderRoutes(){
-  const routes=filteredRoutes();
-  const grid=document.getElementById("routeGrid");
-  if(!routes.length){ grid.innerHTML='<div class="empty">Ничего не найдено. Ослабьте фильтры.</div>'; return; }
-  grid.innerHTML=routes.map(r=>{
-    const o=POINTS[r.origin];
-    const stopsHtml=r.stops.map((sk,i)=>{
-      const p=POINTS[sk];
-      return `<div class="stop">
-        <div class="num">${i+1}</div>
-        <div>
-          <div class="stop-name">${p.name}<span class="role ${ROLE_CLASS[p.role]||''}">${p.role}</span></div>
-          <div class="addr">${p.address}</div>
-          <div class="phone"><a href="tel:${p.phone||''}">${fmtPhone(p.phone)}</a></div>
-          ${p.note?`<div class="note">${p.note}</div>`:""}
-        </div>
-      </div>`;
-    }).join("");
-    return `<div class="route-card">
-      <div class="route-head">
-        <span class="time">${r.time}</span>
-        <span class="rid">№ ${r.id}${r.id!==r.orig?` <span class="small">(было ${r.orig})</span>`:""}</span>
-        <span class="badge ${carrierClass(r.carrier)}">${r.carrier}</span>
-        <span class="badge day">${DAY_LABEL[r.days]}</span>
-        <span class="origin">Из: ${o.name}</span>
-        ${r.prelim?'<span class="badge prelim">предварительно</span>':""}
+function chainHtml(r){
+  return r.stops.map((sk,idx)=>{
+    const p=POINTS[sk];
+    const isEndRC = p.role==="РЦ";
+    return `<span class="stopname${isEndRC?" rc-end":""}">${p.name}</span>`;
+  }).join('<span class="arrow">→</span>');
+}
+
+function detailHtml(r){
+  return `<ol class="stop-list">${r.stops.map(sk=>{
+    const p=POINTS[sk];
+    const roleClass = p.role.startsWith("РЦ4") ? "srole-РЦ4" : ("srole-"+p.role);
+    return `<li>
+      <div class="snum"></div>
+      <div>
+        <div class="sname">${p.name}<span class="srole ${roleClass}">${p.role}</span></div>
+        <div class="saddr">${p.address}</div>
+        <div class="sphone">${p.phone?`<a href="tel:${p.phone}">${fmtPhone(p.phone)}</a>`:"телефон не указан"}</div>
+        ${p.lat!=null?`<div class="scoords">${p.lat}, ${p.lon}</div>`:`<div class="scoords" style="color:#b42318">координаты не заданы</div>`}
+        ${p.note?`<div class="snote">${p.note}</div>`:""}
       </div>
-      <div class="stops">${stopsHtml}</div>
-    </div>`;
-  }).join("");
+    </li>`;
+  }).join("")}</ol>`;
 }
 
-function renderStops(){
-  const routes=filteredRoutes();
-  const body=document.getElementById("stopsBody");
-  let rows=[];
+function render(){
+  const routes=filterRoutes();
+  const root=document.getElementById("root");
+  if(!routes.length){ root.innerHTML='<div class="empty">Ничего не найдено. Ослабьте фильтры.</div>'; return; }
+
+  // группировка: time → origin → carrier → route
+  const byTime=new Map();
   routes.forEach(r=>{
-    r.stops.forEach((sk,i)=>{
-      const p=POINTS[sk];
-      rows.push({r,p,i:i+1});
-    });
+    if(!byTime.has(r.time)) byTime.set(r.time,new Map());
+    const byOrigin=byTime.get(r.time);
+    if(!byOrigin.has(r.origin)) byOrigin.set(r.origin,[]);
+    byOrigin.get(r.origin).push(r);
   });
-  if(!rows.length){ body.innerHTML='<tr><td colspan="11" class="empty">Ничего не найдено.</td></tr>'; return; }
-  body.innerHTML=rows.map(({r,p,i})=>{
-    return `<tr>
-      <td>${DAY_LABEL[r.days]}</td>
-      <td>${r.time}</td>
-      <td>${POINTS[r.origin].name}</td>
-      <td><span class="badge ${carrierClass(r.carrier)}">${r.carrier}</span></td>
-      <td>${r.id}${r.prelim?" *":""}</td>
-      <td>${i}</td>
-      <td><b>${p.name}</b></td>
-      <td><span class="role ${ROLE_CLASS[p.role]||''}">${p.role}</span></td>
-      <td>${p.address}</td>
-      <td>${p.phone?`<a href="tel:${p.phone}">${fmtPhone(p.phone)}</a>`:"—"}</td>
-      <td>${fmtCoords(p)}</td>
-    </tr>`;
-  }).join("");
-}
 
-function renderCheck(){
-  // дубли: разворачиваем daily в будни и выходные; учитываем только получателей (не РЦ и не Донор)
-  const slots=[];
-  ROUTES.forEach(r=>{
-    const dayTypes = r.days==="daily" ? ["weekdays","weekends"] : [r.days];
-    dayTypes.forEach(dt=>{
-      r.stops.forEach((sk,idx)=>{
-        const p=POINTS[sk];
-        if(!p) return;
-        if(p.role==="РЦ" || p.role==="Донор") return;
-        const key = p.phone ? p.phone.replace(/\D/g,"") : p.name;
-        slots.push({dt,time:r.time,origin:r.origin,route:r.id,carrier:r.carrier,point:p.name,key,stopNo:idx+1});
+  const times=[...byTime.keys()].sort((a,b)=>timeKey(a)-timeKey(b));
+  let html="";
+  times.forEach(t=>{
+    const byOrigin=byTime.get(t);
+    const originKeys=[...byOrigin.keys()].sort((a,b)=>ORIGIN_ORDER.indexOf(a)-ORIGIN_ORDER.indexOf(b));
+    const totalRoutes=originKeys.reduce((s,k)=>s+byOrigin.get(k).length,0);
+    html+=`<section class="time-block">
+      <div class="time-head"><h2>${t}</h2><span class="count">${totalRoutes} ${plural(totalRoutes,"маршрут","маршрута","маршрутов")}</span></div>`;
+    originKeys.forEach(ok=>{
+      const list=byOrigin.get(ok).sort((a,b)=>{
+        const cc=a.carrier.localeCompare(b.carrier);
+        if(cc) return cc;
+        return a.id.localeCompare(b.id,undefined,{numeric:true});
       });
+      const o=POINTS[ok];
+      html+=`<div class="origin-block">
+        <div class="origin-head"><span class="origin-name">Из: ${o.name}</span><span class="origin-addr">${o.address}</span></div>`;
+      list.forEach(r=>{
+        const dayTxt = r.days==="daily"?"ежедневно":r.days==="weekdays"?"будни":"выходные";
+        const wasTxt = r.id!==r.orig?`<span class="was">было ${r.orig}</span>`:"";
+        html+=`
+          <div class="route-row" data-rid="${r.id}" data-time="${t}">
+            <div class="r-num">${r.id}${wasTxt}</div>
+            <div><span class="carrier carrier-${r.carrier}">${r.carrier}</span></div>
+            <div class="r-days">${dayTxt}${r.prelim?' <span class="prelim">предв.</span>':""}</div>
+            <div class="r-chain">${chainHtml(r)}</div>
+          </div>
+          <div class="route-detail" data-rid="${r.id}" data-time="${t}">${detailHtml(r)}</div>`;
+      });
+      html+=`</div>`;
+    });
+    html+=`</section>`;
+  });
+  root.innerHTML=html;
+
+  root.querySelectorAll(".route-row").forEach(row=>{
+    row.addEventListener("click",()=>{
+      const rid=row.dataset.rid, t=row.dataset.time;
+      const detail=root.querySelector(`.route-detail[data-rid="${rid}"][data-time="${t}"]`);
+      const isOpen=detail.classList.contains("open");
+      root.querySelectorAll(`.route-detail[data-rid="${rid}"][data-time="${t}"]`).forEach(d=>d.classList.remove("open"));
+      root.querySelectorAll(`.route-row[data-rid="${rid}"][data-time="${t}"]`).forEach(d=>d.classList.remove("open"));
+      if(!isOpen){ detail.classList.add("open"); row.classList.add("open"); }
     });
   });
-  const map=new Map();
-  slots.forEach(s=>{
-    const k=[s.dt,s.time,s.origin,s.key].join("|");
-    if(!map.has(k)) map.set(k,[]);
-    map.get(k).push(s);
-  });
-  const dups=[...map.values()].filter(a=>a.length>1);
-
-  const used=new Set();
-  ROUTES.forEach(r=>{ used.add(r.origin); r.stops.forEach(s=>used.add(s)); });
-  const unused=Object.entries(POINTS).filter(([k])=>!used.has(k));
-  const noCoords=Object.entries(POINTS).filter(([k,p])=>p.lat==null||p.lon==null);
-  const renamed=ROUTES.filter(r=>r.id!==r.orig);
-  const rtk=ROUTES.filter(r=>r.carrier==="РТК");
-
-  const dupsHtml = dups.length
-    ? `<div class="warn">Найдены дубли: ${dups.length}</div>` + dups.map(g=>{
-        const s=g[0];
-        return `<div class="small">${DAY_LABEL[s.dt]}, ${s.time}, из ${POINTS[s.origin].name}: ${g.map(x=>`№${x.route} (${x.carrier}) → ${x.point}`).join("; ")}</div>`;
-      }).join("")
-    : `<div class="ok">Дублей не обнаружено по правилу «получатель + телефон в один день, из одной локации, в одно время».</div>`;
-
-  const unusedHtml = unused.length
-    ? unused.map(([k,p])=>`<div>• <b>${p.name}</b> — ${p.address}</div>`).join("")
-    : `<div class="ok">Все точки используются хотя бы в одном маршруте.</div>`;
-
-  const noCoordsHtml = noCoords.length
-    ? noCoords.map(([k,p])=>`<div>• <b>${p.name}</b> — нет координат</div>`).join("")
-    : `<div class="ok">У всех точек есть координаты.</div>`;
-
-  const renamedHtml = renamed.length
-    ? `<table><thead><tr><th>Было</th><th>Стало</th><th>Перевозчик</th><th>Время</th><th>РЦ</th></tr></thead><tbody>` +
-      renamed.map(r=>`<tr><td>${r.orig}</td><td><b>${r.id}</b></td><td>${r.carrier}</td><td>${r.time}</td><td>${POINTS[r.origin].name}</td></tr>`).join("") +
-      `</tbody></table>`
-    : `<div class="ok">Перенумераций нет.</div>`;
-
-  const rtkHtml = rtk.length
-    ? rtk.map(r=>`<div>• №${r.id}: ${r.time}, ${POINTS[r.origin].name} → ${POINTS[r.stops[0]].name}</div>`).join("")
-    : `<div class="ok">Транзитов РТК нет.</div>`;
-
-  document.getElementById("checkContent").innerHTML = `
-    <div class="check-block"><h3 style="margin:0 0 8px">Дубли</h3>${dupsHtml}</div>
-    <div class="check-block"><h3 style="margin:0 0 8px">Точки, не попавшие ни в один маршрут</h3>${unusedHtml}</div>
-    <div class="check-block"><h3 style="margin:0 0 8px">Точки без координат</h3>${noCoordsHtml}</div>
-    <div class="check-block"><h3 style="margin:0 0 8px">Перенумерованные маршруты</h3>${renamedHtml}</div>
-    <div class="check-block"><h3 style="margin:0 0 8px">Транзиты РТК (предварительно)</h3>${rtkHtml}</div>
-    <div class="check-block small">* — маршрут РТК, время и номера предварительные.</div>
-  `;
 }
 
-function renderStats(){
-  const total=ROUTES.length;
-  const byCarrier={};
-  ROUTES.forEach(r=>byCarrier[r.carrier]=(byCarrier[r.carrier]||0)+1);
-  const stops=ROUTES.reduce((a,r)=>a+r.stops.length,0);
-  document.getElementById("stats").innerHTML = `
-    <div class="stat"><b>${total}</b>маршрутов</div>
-    <div class="stat"><b>${stops}</b>остановок</div>
-    ${Object.entries(byCarrier).map(([c,n])=>`<div class="stat"><b>${n}</b>${c}</div>`).join("")}
-    <div class="stat"><b>${Object.keys(POINTS).length}</b>точек в справочнике</div>
-  `;
+function plural(n,one,few,many){
+  const n10=n%10,n100=n%100;
+  if(n10===1&&n100!==11) return one;
+  if(n10>=2&&n10<=4&&(n100<10||n100>=20)) return few;
+  return many;
 }
 
-function renderAll(){ renderRoutes(); renderStops(); renderCheck(); }
-[ fDay,fCarrier,fOrigin,fTime,fRoute ].forEach(el=>el.addEventListener("change",renderAll));
-fSearch.addEventListener("input",renderAll);
-
-document.querySelectorAll(".tab").forEach(btn=>{
-  btn.addEventListener("click",()=>{
-    document.querySelectorAll(".tab").forEach(b=>b.classList.remove("active"));
-    btn.classList.add("active");
-    document.querySelectorAll(".panel").forEach(p=>p.classList.remove("active"));
-    document.getElementById("panel-"+btn.dataset.tab).classList.add("active");
-  });
-});
-
-renderStats();
-renderAll();
+[fDay,fCarrier,fOrigin].forEach(el=>el.addEventListener("change",render));
+fSearch.addEventListener("input",render);
+render();
 </script>
 </body>
 </html>
