@@ -21,7 +21,7 @@
   input[type=search]{min-width:220px}
   #fPoint{min-width:220px;font-weight:600;border-color:#93c5fd}
 
-  .view-tabs{display:flex;background:#fff;border-bottom:2px solid var(--line);padding:0 20px}
+  .view-tabs{display:flex;background:#fff;border-bottom:2px solid var(--line);padding:0 20px;flex-wrap:wrap}
   .view-tab{padding:10px 18px;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;font-weight:500;font-size:13px;color:#475467}
   .view-tab:hover{color:var(--accent)}
   .view-tab.active{border-bottom-color:var(--accent);color:var(--accent);font-weight:700}
@@ -30,7 +30,6 @@
   .view{display:none}
   .view.active{display:block}
 
-  /* Таблица графика */
   .schedule-wrap{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:10px}
   .schedule-table{width:100%;border-collapse:collapse;font-size:13px}
   .schedule-table thead th{
@@ -48,7 +47,6 @@
   .num-cell{white-space:nowrap}
   .num-cell b{font-size:15px}
   .num-cell .was{display:block;font-weight:400;color:var(--muted);font-size:10px;margin-top:1px}
-  .num-cell .prelim{display:block;color:var(--warn);font-style:italic;font-size:11px;margin-top:1px}
   .origin-cell{white-space:nowrap}
   .days-cell{white-space:nowrap;color:var(--muted);font-size:12px}
   .chain-cell{font-size:13px;color:#344054}
@@ -62,7 +60,6 @@
   .carrier.bulgakov{background:var(--bulgakov);color:#fff}
   .carrier.rtk{background:var(--rtk);color:#fff}
 
-  /* Детали маршрута (раскрывающаяся строка) */
   .route-detail{display:none;background:#fbfdff}
   .route-detail.open{display:table-row}
   .route-detail > td{padding:8px 12px 14px 12px;border-bottom:1px solid #eef1f5}
@@ -77,9 +74,11 @@
   .srole-donor{background:#ede9fe;color:#5b21b6}
   .srole-recipient{background:#ccfbf1;color:#115e59}
   .srole-rc4{background:#ffedd5;color:#9a3412}
+  .srole-return{background:#fef3c7;color:#92400e}
   .stop-list .saddr{color:#475467;font-size:12px;margin-top:2px}
   .stop-list .sphone{color:#1d4ed8;font-size:12px;margin-top:1px}
   .stop-list .scoords{color:#667085;font-size:11px;margin-top:1px;font-family:ui-monospace,Consolas,monospace}
+  .stop-list .stime{color:#344054;font-size:12px;margin-top:2px}
   .stop-list .snote{color:var(--warn);font-size:12px;margin-top:2px;font-style:italic}
   .stop-list li.match-row{background:#fff8dc;padding-left:6px;border-radius:6px;margin-left:-6px}
 
@@ -87,7 +86,6 @@
   a{color:#1d4ed8;text-decoration:none}
   a:hover{text-decoration:underline}
 
-  /* Матрица */
   .matrix-wrap{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:10px;max-height:calc(100vh - 240px);overflow-y:auto}
   table.matrix{border-collapse:separate;border-spacing:0;font-size:12px;width:max-content;min-width:100%}
   table.matrix th, table.matrix td{padding:6px 8px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);vertical-align:top;white-space:nowrap}
@@ -106,6 +104,13 @@
   .legend{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:10px;font-size:12px;color:var(--muted)}
   .legend .sw{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:middle;margin-right:4px}
 
+  .cross-table td{white-space:normal}
+  .cross-route{display:inline-block;padding:1px 6px;border-radius:4px;font-weight:700;font-size:11px}
+  .cross-route.yandex{background:var(--yandex);color:#111}
+  .cross-route.bulgakov{background:var(--bulgakov);color:#fff}
+  .cross-route.rtk{background:var(--rtk);color:#fff}
+  .cross-time{font-family:ui-monospace,Consolas,monospace;font-size:12px}
+
   @media (max-width:900px){
     .schedule-wrap{overflow-x:scroll}
     .schedule-table{min-width:900px}
@@ -115,7 +120,7 @@
 <body>
 <header>
   <h1>График доставок — по времени, стартовым точкам и магазинам</h1>
-  <div class="sub">Данные загружаются из <b>points.json</b> и <b>routes.json</b>. Клик по строке — раскрыть остановки с адресами, телефонами и координатами.</div>
+  <div class="sub">Данные загружаются из <b>points.json</b> и <b>routes.json</b>. Клик по строке — раскрыть остановки с адресами, телефонами, координатами и временем прибытия/убытия.</div>
 </header>
 
 <div class="filters">
@@ -133,6 +138,7 @@
 <div class="view-tabs">
   <div class="view-tab active" data-tab="schedule">График</div>
   <div class="view-tab" data-tab="matrix">Матрица: магазин × РЦ × время</div>
+  <div class="view-tab" data-tab="crossings">Пересечения</div>
 </div>
 
 <main>
@@ -143,11 +149,17 @@
     <div class="legend">
       <span><span class="sw" style="background:var(--yandex)"></span>Яндекс</span>
       <span><span class="sw" style="background:var(--bulgakov)"></span>Булгаков</span>
-      <span><span class="sw" style="background:var(--rtk)"></span>РТК (предв.)</span>
+      <span><span class="sw" style="background:var(--rtk)"></span>РТК</span>
       <span>·</span>
       <span>Наведите на номер — подсказка с днями</span>
     </div>
     <div id="matrixRoot"></div>
+  </section>
+  <section id="view-crossings" class="view">
+    <div class="legend">
+      <span>Строгие пересечения интервалов прибытие–убытие по одной точке. Только маршруты, где заполнены <b>arr/dep</b>.</span>
+    </div>
+    <div id="crossingsRoot"></div>
   </section>
 </main>
 
@@ -157,14 +169,31 @@ let ROUTES = [];
 let DATA_LOADED = false;
 
 const DAY_LABEL={daily:"ежедневно",weekdays:"будни",weekends:"выходные"};
-const ORIGIN_ORDER=["KETCH","TOM","MAR","MASH","SAB"];
+const ORIGIN_ORDER=["KETCH","TOM","MAR","MASH","SAB","OZON"];
 
 function timeKey(t){const[h,m]=t.split(":").map(Number);return h*60+m;}
 function fmtPhone(p){if(!p)return"—";const d=String(p).replace(/\D/g,"");if(d.length===11&&d[0]==="7")return`+7 (${d.slice(1,4)}) ${d.slice(4,7)}-${d.slice(7,9)}-${d.slice(9,11)}`;return p;}
 function carrierClass(c){return c==="Яндекс"?"yandex":c==="Булгаков"?"bulgakov":"rtk";}
-function roleClass(r){if(r.startsWith("РЦ4"))return"srole-rc4";if(r==="РЦ")return"srole-rc";if(r==="Магазин")return"srole-store";if(r==="Донор")return"srole-donor";if(r==="Получатель")return"srole-recipient";return"";}
+function roleClass(r){
+  if(r.startsWith("РЦ4"))return"srole-rc4";
+  if(r==="РЦ")return"srole-rc";
+  if(r==="Магазин")return"srole-store";
+  if(r==="Донор")return"srole-donor";
+  if(r==="Получатель")return"srole-recipient";
+  if(r==="Пункт выдачи возвратов")return"srole-return";
+  if(r.includes("получатель"))return"srole-recipient";
+  return"";
+}
 function routeMatchesDay(r,f){if(!f)return true;if(f==="weekdays")return r.days==="daily"||r.days==="weekdays";if(f==="weekends")return r.days==="daily"||r.days==="weekends";return true;}
 function isRC(key){const p=POINTS[key];return p&&(p.role==="РЦ"||p.role.startsWith("РЦ4"));}
+function isReturnPoint(key){const p=POINTS[key];return p&&p.role==="Пункт выдачи возвратов";}
+function isDeliveryPoint(key){return !isRC(key)&&!isReturnPoint(key);}
+
+function stopPoint(s){return typeof s==="string"?s:s.point;}
+function stopArr(s){return typeof s==="string"?null:s.arr||null;}
+function stopDep(s){return typeof s==="string"?null:s.dep||null;}
+function stopArrNext(s){return typeof s==="string"?false:!!s.arrNextDay;}
+function stopDepNext(s){return typeof s==="string"?false:!!s.depNextDay;}
 
 const fDay=document.getElementById("fDay"),fCarrier=document.getElementById("fCarrier"),
       fOrigin=document.getElementById("fOrigin"),fPoint=document.getElementById("fPoint"),
@@ -177,9 +206,13 @@ function filterRoutes(){
     if(!routeMatchesDay(r,day))return false;
     if(carrier&&r.carrier!==carrier)return false;
     if(origin&&r.origin!==origin)return false;
-    if(point&&!r.stops.includes(point))return false;
+    if(point&&!r.stops.some(s=>stopPoint(s)===point))return false;
     if(q){
-      const hay=[r.id,r.orig,r.carrier,POINTS[r.origin].name,r.time,...r.stops.map(s=>POINTS[s].name+" "+POINTS[s].address+" "+(POINTS[s].phone||""))].join(" ").toLowerCase();
+      const hay=[r.id,r.orig,r.carrier,POINTS[r.origin].name,r.time,
+        ...r.stops.map(s=>{
+          const sk=stopPoint(s); const p=POINTS[sk]||{};
+          return (p.name||"")+" "+(p.address||"")+" "+(p.phone||"");
+        })].join(" ").toLowerCase();
       if(!hay.includes(q))return false;
     }
     return true;
@@ -188,8 +221,8 @@ function filterRoutes(){
 
 function chainHtml(r){
   const matchKey=fPoint.value;
-  return r.stops.map(sk=>{
-    const p=POINTS[sk];
+  return r.stops.map(s=>{
+    const sk=stopPoint(s); const p=POINTS[sk];
     const cls=(p.role==="РЦ"?"stopname rc-end":"stopname")+(sk===matchKey?" match":"");
     return `<span class="${cls}">${p.name}</span>`;
   }).join('<span class="arrow">→</span>');
@@ -197,10 +230,18 @@ function chainHtml(r){
 
 function detailHtml(r){
   const matchKey=fPoint.value;
-  return `<ol class="stop-list">${r.stops.map(sk=>{
-    const p=POINTS[sk];
+  return `<ol class="stop-list">${r.stops.map(s=>{
+    const sk=stopPoint(s); const p=POINTS[sk];
     const rc=roleClass(p.role);
     const matchCls = sk===matchKey ? " match-row" : "";
+    const arr=stopArr(s), dep=stopDep(s);
+    let timeHtml="";
+    if(arr||dep){
+      const parts=[];
+      if(arr) parts.push(`приб. ${arr}${stopArrNext(s)?" (след. день)":""}`);
+      if(dep) parts.push(`убыт. ${dep}${stopDepNext(s)?" (след. день)":""}`);
+      timeHtml=`<div class="stime">${parts.join(" · ")}</div>`;
+    }
     return `<li class="${matchCls}">
       <div class="snum"></div>
       <div>
@@ -208,6 +249,7 @@ function detailHtml(r){
         <div class="saddr">${p.address}</div>
         <div class="sphone">${p.phone?`<a href="tel:${p.phone}">${fmtPhone(p.phone)}</a>`:"телефон не указан"}</div>
         ${p.lat!=null?`<div class="scoords">${p.lat}, ${p.lon}</div>`:`<div class="scoords" style="color:#b42318">координаты не заданы</div>`}
+        ${timeHtml}
         ${p.note?`<div class="snote">${p.note}</div>`:""}
       </div>
     </li>`;
@@ -235,14 +277,13 @@ function renderSchedule(){
 
     const o=POINTS[r.origin];
     const cc=carrierClass(r.carrier);
-    const dayTxt=r.days==="daily"?"ежедневно":r.days==="weekdays"?"будни":"выходные";
+    const dayTxt=DAY_LABEL[r.days];
     const wasTxt=r.id!==r.orig?`<span class="was">было ${r.orig}</span>`:"";
-    const prelimTxt=r.prelim?`<span class="prelim">предв.</span>`:"";
 
     rowsHtml+=`
       <tr class="route-row${sepClass}" data-idx="${idx}">
         <td class="time-cell">${r.time}</td>
-        <td class="num-cell"><b>${r.id}</b>${wasTxt}${prelimTxt}</td>
+        <td class="num-cell"><b>${r.id}</b>${wasTxt}</td>
         <td class="origin-cell">${o.name}</td>
         <td><span class="carrier ${cc}">${r.carrier}</span></td>
         <td class="days-cell">${dayTxt}</td>
@@ -291,19 +332,19 @@ function renderMatrix(){
   ROUTES.forEach(r=>{const k=r.origin+"|"+r.time;if(!colMap.has(k))colMap.set(k,{origin:r.origin,time:r.time});});
   const cols=[...colMap.values()].sort((a,b)=>timeKey(a.time)-timeKey(b.time)||ORIGIN_ORDER.indexOf(a.origin)-ORIGIN_ORDER.indexOf(b.origin));
 
-  const stores=Object.entries(POINTS).filter(([k])=>!isRC(k)).sort((a,b)=>a[1].name.localeCompare(b[1].name));
+  const stores=Object.entries(POINTS).filter(([k])=>isDeliveryPoint(k)).sort((a,b)=>a[1].name.localeCompare(b[1].name));
   const head=cols.map(c=>`<th class="time-line"><div>${POINTS[c.origin].name}</div><div>${c.time}</div></th>`).join("");
 
   const body=stores.map(([sk,p])=>{
     const highlight=sk===selectedStore?"highlight":"";
     const cells=cols.map(c=>{
-      const routes=ROUTES.filter(r=>r.origin===c.origin&&r.time===c.time&&r.stops.includes(sk));
+      const routes=ROUTES.filter(r=>r.origin===c.origin&&r.time===c.time&&r.stops.some(s=>stopPoint(s)===sk));
       if(!routes.length)return `<td class="empty-cell">—</td>`;
       const badges=routes.map(r=>{
         const cc=carrierClass(r.carrier);
         const dayTxt=DAY_LABEL[r.days];
         const was=r.id!==r.orig?` (было ${r.orig})`:"";
-        return `<span class="cell-route ${cc}" title="${r.carrier} · ${dayTxt} · №${r.id}${was}${r.prelim?" · предварительно":""}">${r.id}</span>`;
+        return `<span class="cell-route ${cc}" title="${r.carrier} · ${dayTxt} · №${r.id}${was}">${r.id}</span>`;
       }).join("");
       return `<td>${badges}</td>`;
     }).join("");
@@ -318,7 +359,7 @@ function renderMatrix(){
     const exists=stores.some(([sk])=>sk===selectedStore);
     if(!exists) notice=`<div class="empty" style="margin-bottom:10px">Точка «${POINTS[selectedStore].name}» не является точкой разгрузки в текущих маршрутах.</div>`;
     else{
-      const cnt=ROUTES.filter(r=>r.stops.includes(selectedStore)).length;
+      const cnt=ROUTES.filter(r=>r.stops.some(s=>stopPoint(s)===selectedStore)).length;
       if(!cnt) notice=`<div class="empty" style="margin-bottom:10px">В текущих маршрутах в «${POINTS[selectedStore].name}» ничего не доставляется.</div>`;
     }
   }
@@ -334,18 +375,96 @@ function renderMatrix(){
   </div>`;
 }
 
+function parseTime(t){const[h,m]=t.split(":").map(Number);return h*60+m;}
+function fmtMin(m){
+  const d=Math.floor(m/1440); const mm=m%1440;
+  const h=String(Math.floor(mm/60)).padStart(2,"0"); const mi=String(mm%60).padStart(2,"0");
+  return `${h}:${mi}${d?" (след. день)":""}`;
+}
+
+function renderCrossings(){
+  if(!DATA_LOADED)return;
+  const root=document.getElementById("crossingsRoot");
+  const routes=filterRoutes();
+
+  const byPoint=new Map();
+  routes.forEach(r=>{
+    r.stops.forEach(s=>{
+      const sk=stopPoint(s);
+      const arr=stopArr(s), dep=stopDep(s);
+      if(!arr||!dep)return;
+      let a=parseTime(arr), d=parseTime(dep);
+      if(stopArrNext(s))a+=1440;
+      if(stopDepNext(s))d+=1440;
+      if(d<a)d+=1440;
+      if(!byPoint.has(sk))byPoint.set(sk,[]);
+      byPoint.get(sk).push({route:r,arr:a,dep:d,arrText:arr,depText:dep,arrNext:stopArrNext(s),depNext:stopDepNext(s)});
+    });
+  });
+
+  const overlaps=[];
+  byPoint.forEach((arr,pt)=>{
+    for(let i=0;i<arr.length;i++){
+      for(let j=i+1;j<arr.length;j++){
+        const A=arr[i], B=arr[j];
+        if(A.route.id===B.route.id)continue;
+        const s=Math.max(A.arr,B.arr), e=Math.min(A.dep,B.dep);
+        if(s<e){
+          overlaps.push({point:pt,A,B,start:s,end:e,dur:e-s});
+        }
+      }
+    }
+  });
+
+  overlaps.sort((x,y)=> x.point.localeCompare(y.point) || x.start-y.start);
+
+  if(!overlaps.length){
+    root.innerHTML='<div class="empty">Строгих пересечений не найдено. Проверьте фильтры: пересечения считаются только по маршрутам с заполненными arr/dep.</div>';
+    return;
+  }
+
+  const rows=overlaps.map(o=>{
+    const p=POINTS[o.point];
+    const ccA=carrierClass(o.A.route.carrier), ccB=carrierClass(o.B.route.carrier);
+    return `<tr>
+      <td><b>${p?p.name:o.point}</b>${p?`<div class="small" style="color:#667085">${p.address||""}</div>`:""}</td>
+      <td><span class="cross-route ${ccA}">№${o.A.route.id}</span> <span class="small">${o.A.route.carrier}</span></td>
+      <td class="cross-time">${fmtMin(o.A.arr)} – ${fmtMin(o.A.dep)}</td>
+      <td><span class="cross-route ${ccB}">№${o.B.route.id}</span> <span class="small">${o.B.route.carrier}</span></td>
+      <td class="cross-time">${fmtMin(o.B.arr)} – ${fmtMin(o.B.dep)}</td>
+      <td class="cross-time">${fmtMin(o.start)} – ${fmtMin(o.end)} <span class="small">(${o.dur} мин)</span></td>
+    </tr>`;
+  }).join("");
+
+  root.innerHTML=`<div class="schedule-wrap">
+    <table class="schedule-table cross-table">
+      <thead>
+        <tr>
+          <th>Точка</th>
+          <th>Маршрут A</th>
+          <th>Интервал A</th>
+          <th>Маршрут B</th>
+          <th>Интервал B</th>
+          <th>Пересечение</th>
+        </tr>
+      </thead>
+      <tbody>${rows}</tbody>
+    </table>
+  </div>`;
+}
+
 function initUI(){
   [...new Set(ROUTES.map(r=>r.carrier))].forEach(c=>{const o=document.createElement("option");o.value=c;o.textContent=c;fCarrier.appendChild(o);});
   [...new Set(ROUTES.map(r=>r.origin))].sort((a,b)=>ORIGIN_ORDER.indexOf(a)-ORIGIN_ORDER.indexOf(b))
     .forEach(k=>{const o=document.createElement("option");o.value=k;o.textContent=POINTS[k].name;fOrigin.appendChild(o);});
 
   Object.entries(POINTS)
-    .filter(([k])=>!isRC(k))
+    .filter(([k])=>isDeliveryPoint(k))
     .sort((a,b)=>a[1].name.localeCompare(b[1].name))
     .forEach(([k,p])=>{const o=document.createElement("option");o.value=k;o.textContent=p.name+" ("+p.role+")";fPoint.appendChild(o);});
 
-  [fDay,fCarrier,fOrigin,fPoint].forEach(el=>el.addEventListener("change",()=>{renderSchedule();renderMatrix();}));
-  fSearch.addEventListener("input",renderSchedule);
+  [fDay,fCarrier,fOrigin,fPoint].forEach(el=>el.addEventListener("change",()=>{renderSchedule();renderMatrix();renderCrossings();}));
+  fSearch.addEventListener("input",()=>{renderSchedule();renderCrossings();});
 
   document.querySelectorAll(".view-tab").forEach(tab=>{
     tab.addEventListener("click",()=>{
@@ -353,12 +472,15 @@ function initUI(){
       tab.classList.add("active");
       document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
       document.getElementById("view-"+tab.dataset.tab).classList.add("active");
-      if(tab.dataset.tab==="matrix")renderMatrix();else renderSchedule();
+      if(tab.dataset.tab==="matrix")renderMatrix();
+      else if(tab.dataset.tab==="crossings")renderCrossings();
+      else renderSchedule();
     });
   });
 
   renderSchedule();
   renderMatrix();
+  renderCrossings();
 }
 
 async function loadJson(url){
@@ -370,8 +492,10 @@ async function loadJson(url){
 async function loadData(){
   const scheduleRoot=document.getElementById("scheduleRoot");
   const matrixRoot=document.getElementById("matrixRoot");
+  const crossingsRoot=document.getElementById("crossingsRoot");
   scheduleRoot.innerHTML='<div class="empty">Загрузка данных…</div>';
   matrixRoot.innerHTML="";
+  crossingsRoot.innerHTML="";
   try{
     const [points,routes]=await Promise.all([loadJson("points.json"),loadJson("routes.json")]);
     POINTS=points; ROUTES=routes; DATA_LOADED=true;
@@ -383,6 +507,8 @@ async function loadData(){
       Откройте страницу через GitHub Pages или локальный сервер:<br>
       <code>python -m http.server</code> → <code>http://localhost:8000/</code>
     </div>`;
+    matrixRoot.innerHTML="";
+    crossingsRoot.innerHTML="";
     console.error(e);
   }
 }
