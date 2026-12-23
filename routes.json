@@ -20,7 +20,8 @@
 
   {"id":"7","orig":"7","carrier":"Булгаков","days":"daily","origin":"TOM","time":"08:30","stops":["OSTASHKOVSKAYA","DOLGOPRUDNY","LOBNENSKAYA","TOM"]},
   {"id":"9","orig":"9","carrier":"Булгаков","days":"daily","origin":"TOM","time":"10:00","stops":["LIPETSKAYA","DOMODEDOVO","TOM"]},
-  {"id":"4","orig":"4","carrier":"Булгаков","days":"weekends","origin":"TOM","time":"08:30","stops":["OKTYABRSKY","KRASNAYA_GORKA","NEKRASOVKA","TOM"]},
+  {"id":"4","orig":"4","carrier":"Булгаков","days":"daily","origin":"TOM","time":"08:30","stops":["OKTYABRSKY","KRASNAYA_GORKA","NEKRASOVKA","TOM"]},
+  {"id":"4Т","orig":"4","carrier":"Булгаков","days":"daily","origin":"TOM","time":"15:00","stops":["OKTYABRSKY","KRASNAYA_GORKA","NEKRASOVKA"]},
   {"id":"8","orig":"8","carrier":"Булгаков","days":"weekends","origin":"TOM","time":"09:00","stops":["PROFSOYUZNAYA","SOSENSKOE","KHIMKI","TOM"]},
   {"id":"10","orig":"10","carrier":"Булгаков","days":"weekends","origin":"TOM","time":"09:00","stops":["KRASNOGORSK","ODINTSOVO","TOM"]},
 
