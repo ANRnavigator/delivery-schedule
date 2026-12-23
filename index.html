@@ -18,8 +18,8 @@
 
   .filters{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid var(--line);padding:8px 20px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
   select,input[type=search]{padding:6px 9px;border:1px solid #cfd4dc;border-radius:6px;background:#fff;font-size:13px}
-  input[type=search]{min-width:220px}
-  #fPoint{min-width:220px;font-weight:600;border-color:#93c5fd}
+  input[type=search]{min-width:200px}
+  #fPoint{min-width:200px;font-weight:600;border-color:#93c5fd}
   #fReset{padding:6px 12px;border:1px solid #cfd4dc;border-radius:6px;background:#f8fafc;cursor:pointer;font-size:13px;color:#344054}
   #fReset:hover{background:#eef1f5}
 
@@ -113,6 +113,21 @@
   .cross-route.rtk{background:var(--rtk);color:#fff}
   .cross-time{font-family:ui-monospace,Consolas,monospace;font-size:12px}
 
+  /* Покрытие */
+  .cov-controls{display:flex;gap:10px;align-items:center;margin-bottom:10px}
+  .cov-badge{display:inline-block;padding:2px 7px;border-radius:5px;font-weight:700;font-size:11px;margin:1px 2px;cursor:pointer;white-space:nowrap}
+  .cov-badge.yandex{background:var(--yandex);color:#111}
+  .cov-badge.bulgakov{background:var(--bulgakov);color:#fff}
+  .cov-badge.rtk{background:var(--rtk);color:#fff}
+  .cov-badge:hover{outline:2px solid #93c5fd}
+  .cov-badge.extra{border:1px dashed #475467}
+  .cov-none{color:#cbd5e1}
+  .cov-ok{color:#166534;font-weight:700}
+  .cov-bad{color:#b42318;font-weight:600}
+  .cov-role{display:block;font-size:10px;color:var(--muted);font-weight:400;margin-top:2px}
+  .cov-table td{white-space:normal}
+  .cov-summary{margin-bottom:8px;font-size:13px;color:#344054}
+
   @media (max-width:900px){
     .schedule-wrap{overflow-x:scroll}
     .schedule-table{min-width:900px}
@@ -134,6 +149,7 @@
   <select id="fCarrier"><option value="">Все перевозчики</option></select>
   <select id="fOrigin"><option value="">Все стартовые точки</option></select>
   <select id="fPoint"><option value="">Все точки разгрузки</option></select>
+  <select id="fRoute"><option value="">Все маршруты</option></select>
   <input id="fSearch" type="search" placeholder="Поиск: точка, адрес, телефон, №">
   <button id="fReset" title="Сбросить все фильтры">Сбросить фильтры</button>
 </div>
@@ -142,6 +158,7 @@
   <div class="view-tab active" data-tab="schedule">График</div>
   <div class="view-tab" data-tab="matrix">Матрица: магазин × РЦ × время</div>
   <div class="view-tab" data-tab="crossings">Пересечения</div>
+  <div class="view-tab" data-tab="coverage">Покрытие</div>
 </div>
 
 <main>
@@ -163,6 +180,19 @@
       <span>Строгие пересечения интервалов прибытие–убытие по одной точке. Только маршруты, где заполнены <b>arr/dep</b>.</span>
     </div>
     <div id="crossingsRoot"></div>
+  </section>
+  <section id="view-coverage" class="view">
+    <div class="legend">
+      <span>Только точки с ролью <b>«Магазин»</b>. Проверка: Волна 1 — Томилино 08:00–10:00, Волна 2 — Томилино 14:00–16:00, Кетчерская 16:00. Вечерние и вне окон — «Допы» (не влияют на статус). Клик по номеру открывает маршрут в «Графике».</span>
+    </div>
+    <div class="cov-controls">
+      <label>День:</label>
+      <select id="covDay">
+        <option value="weekdays">Будни</option>
+        <option value="weekends">Выходные</option>
+      </select>
+    </div>
+    <div id="coverageRoot"></div>
   </section>
 </main>
 
@@ -200,22 +230,24 @@ function stopDepNext(s){return typeof s==="string"?false:!!s.depNextDay;}
 
 const fDay=document.getElementById("fDay"),fCarrier=document.getElementById("fCarrier"),
       fOrigin=document.getElementById("fOrigin"),fPoint=document.getElementById("fPoint"),
+      fRoute=document.getElementById("fRoute"),
       fSearch=document.getElementById("fSearch"),fReset=document.getElementById("fReset");
 
 function resetFilters(){
-  fDay.value=""; fCarrier.value=""; fOrigin.value=""; fPoint.value=""; fSearch.value="";
+  fDay.value=""; fCarrier.value=""; fOrigin.value=""; fPoint.value=""; fRoute.value=""; fSearch.value="";
   renderSchedule(); renderMatrix(); renderCrossings();
 }
 fReset.addEventListener("click",resetFilters);
 
 function filterRoutes(){
-  const day=fDay.value,carrier=fCarrier.value,origin=fOrigin.value,point=fPoint.value;
+  const day=fDay.value,carrier=fCarrier.value,origin=fOrigin.value,point=fPoint.value,route=fRoute.value;
   const q=fSearch.value.trim().toLowerCase();
   return ROUTES.filter(r=>{
     if(!routeMatchesDay(r,day))return false;
     if(carrier&&r.carrier!==carrier)return false;
     if(origin&&r.origin!==origin)return false;
     if(point&&!r.stops.some(s=>stopPoint(s)===point))return false;
+    if(route&&r.id!==route)return false;
     if(q){
       const hay=[r.id,r.orig,r.carrier,POINTS[r.origin].name,r.time,
         ...r.stops.map(s=>{
@@ -290,7 +322,7 @@ function renderSchedule(){
     const wasTxt=r.id!==r.orig?`<span class="was">было ${r.orig}</span>`:"";
 
     rowsHtml+=`
-      <tr class="route-row${sepClass}" data-idx="${idx}">
+      <tr class="route-row${sepClass}" data-idx="${idx}" data-rid="${r.id}">
         <td class="time-cell">${r.time}</td>
         <td class="num-cell"><b>${r.id}</b>${wasTxt}</td>
         <td class="origin-cell">${o.name}</td>
@@ -422,7 +454,6 @@ function renderCrossings(){
       for(let j=i+1;j<arr.length;j++){
         const A=arr[i], B=arr[j];
         if(A.route.id===B.route.id)continue;
-        // одно и то же физическое плечо/машина, разрезанное на части
         if(A.route.carrier===B.route.carrier && A.route.orig===B.route.orig)continue;
         const s=Math.max(A.arr,B.arr), e=Math.min(A.dep,B.dep);
         if(s<e){
@@ -440,6 +471,7 @@ function renderCrossings(){
     if(fCarrier.value)active.push("перевозчик");
     if(fOrigin.value)active.push("стартовая точка: "+POINTS[fOrigin.value].name);
     if(fPoint.value)active.push("точка разгрузки");
+    if(fRoute.value)active.push("маршрут "+fRoute.value);
     if(fSearch.value.trim())active.push("поиск");
     const hint = active.length
       ? `Сейчас включены фильтры: <b>${active.join(", ")}</b>. Пересечения считаются среди маршрутов с временем по остановкам (РТК). Попробуйте нажать «Сбросить фильтры» или выбрать «Все стартовые точки».`
@@ -478,6 +510,111 @@ function renderCrossings(){
   </div>`;
 }
 
+function classifyTomWave(time){
+  const m=timeKey(time);
+  if(m>=8*60 && m<=10*60) return "w1";
+  if(m>=14*60 && m<=16*60) return "w2";
+  return null;
+}
+
+function renderCoverage(){
+  if(!DATA_LOADED)return;
+  const root=document.getElementById("coverageRoot");
+  const covDay=document.getElementById("covDay").value;
+
+  const points=Object.entries(POINTS)
+    .filter(([k,p])=>p.role==="Магазин")
+    .sort((a,b)=>a[1].name.localeCompare(b[1].name));
+
+  let okCount=0, badCount=0;
+
+  const rows=points.map(([sk,p])=>{
+    const w1=[], w2=[], ketch=[], extras=[];
+    ROUTES.forEach(r=>{
+      if(!routeMatchesDay(r, covDay))return;
+      if(!r.stops.some(s=>stopPoint(s)===sk))return;
+      if(r.origin==="TOM"){
+        const w=classifyTomWave(r.time);
+        if(w==="w1") w1.push(r);
+        else if(w==="w2") w2.push(r);
+        else extras.push(r);
+      } else if(r.origin==="KETCH"){
+        if(r.time==="16:00") ketch.push(r);
+        else extras.push(r);
+      }
+    });
+
+    const missing=[];
+    if(!w1.length)missing.push("Волна 1 (8–10)");
+    if(!w2.length)missing.push("Волна 2 (14–16)");
+    if(!ketch.length)missing.push("Кетчерская 16:00");
+    if(missing.length)badCount++; else okCount++;
+
+    const badge=(list, extra=false)=>list.length
+      ? list.map(r=>`<span class="cov-badge ${carrierClass(r.carrier)}${extra?" extra":""}" data-rid="${r.id}" title="${r.carrier} · ${DAY_LABEL[r.days]} · ${r.time}${extra?" · доп":""}">${r.id}</span>`).join(" ")
+      : `<span class="cov-none">—</span>`;
+
+    const status = missing.length
+      ? `<span class="cov-bad">Нет: ${missing.join(", ")}</span>`
+      : `<span class="cov-ok">OK</span>`;
+
+    return `<tr>
+      <td><b>${p.name}</b><span class="cov-role">${p.role}</span></td>
+      <td>${badge(w1)}</td>
+      <td>${badge(w2)}</td>
+      <td>${badge(ketch)}</td>
+      <td>${badge(extras, true)}</td>
+      <td>${status}</td>
+    </tr>`;
+  }).join("");
+
+  root.innerHTML=`<div class="cov-summary">Магазинов: ${points.length} · покрыто полностью: <span class="cov-ok">${okCount}</span> · с недобором: <span class="cov-bad">${badCount}</span> (режим: ${covDay==="weekdays"?"будни":"выходные"})</div>
+  <div class="schedule-wrap">
+    <table class="schedule-table cov-table">
+      <thead>
+        <tr>
+          <th>Магазин</th>
+          <th>Волна 1 · Томилино 08:00–10:00</th>
+          <th>Волна 2 · Томилино 14:00–16:00</th>
+          <th>Кетчерская 16:00</th>
+          <th>Допы (вечер / вне волн)</th>
+          <th>Статус</th>
+        </tr>
+      </thead>
+      <tbody>${rows}</tbody>
+    </table>
+  </div>`;
+
+  root.querySelectorAll(".cov-badge").forEach(b=>{
+    b.addEventListener("click",e=>{
+      e.stopPropagation();
+      openRouteFromCoverage(b.dataset.rid, covDay);
+    });
+  });
+}
+
+function openRouteFromCoverage(rid, day){
+  fDay.value = day === "weekdays" ? "weekdays" : "weekends";
+  fCarrier.value = "";
+  fOrigin.value = "";
+  fPoint.value = "";
+  fSearch.value = "";
+  fRoute.value = rid;
+  switchTab("schedule");
+  const row=document.querySelector(`.route-row[data-rid="${rid}"]`);
+  if(row) row.click();
+}
+
+function switchTab(tabName){
+  document.querySelectorAll(".view-tab").forEach(t=>t.classList.toggle("active", t.dataset.tab===tabName));
+  document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
+  document.getElementById("view-"+tabName).classList.add("active");
+  if(tabName==="matrix") renderMatrix();
+  else if(tabName==="crossings") renderCrossings();
+  else if(tabName==="coverage") renderCoverage();
+  else renderSchedule();
+}
+
 function initUI(){
   [...new Set(ROUTES.map(r=>r.carrier))].forEach(c=>{const o=document.createElement("option");o.value=c;o.textContent=c;fCarrier.appendChild(o);});
   [...new Set(ROUTES.map(r=>r.origin))].sort((a,b)=>ORIGIN_ORDER.indexOf(a)-ORIGIN_ORDER.indexOf(b))
@@ -488,24 +625,22 @@ function initUI(){
     .sort((a,b)=>a[1].name.localeCompare(b[1].name))
     .forEach(([k,p])=>{const o=document.createElement("option");o.value=k;o.textContent=p.name+" ("+p.role+")";fPoint.appendChild(o);});
 
-  [fDay,fCarrier,fOrigin,fPoint].forEach(el=>el.addEventListener("change",()=>{renderSchedule();renderMatrix();renderCrossings();}));
+  [...new Set(ROUTES.map(r=>r.id))]
+    .sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}))
+    .forEach(id=>{const o=document.createElement("option");o.value=id;o.textContent=id;fRoute.appendChild(o);});
+
+  [fDay,fCarrier,fOrigin,fPoint,fRoute].forEach(el=>el.addEventListener("change",()=>{renderSchedule();renderMatrix();renderCrossings();}));
   fSearch.addEventListener("input",()=>{renderSchedule();renderCrossings();});
+  document.getElementById("covDay").addEventListener("change",renderCoverage);
 
   document.querySelectorAll(".view-tab").forEach(tab=>{
-    tab.addEventListener("click",()=>{
-      document.querySelectorAll(".view-tab").forEach(t=>t.classList.remove("active"));
-      tab.classList.add("active");
-      document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
-      document.getElementById("view-"+tab.dataset.tab).classList.add("active");
-      if(tab.dataset.tab==="matrix")renderMatrix();
-      else if(tab.dataset.tab==="crossings")renderCrossings();
-      else renderSchedule();
-    });
+    tab.addEventListener("click",()=>switchTab(tab.dataset.tab));
   });
 
   renderSchedule();
   renderMatrix();
   renderCrossings();
+  renderCoverage();
 }
 
 async function loadJson(url){
@@ -518,9 +653,11 @@ async function loadData(){
   const scheduleRoot=document.getElementById("scheduleRoot");
   const matrixRoot=document.getElementById("matrixRoot");
   const crossingsRoot=document.getElementById("crossingsRoot");
+  const coverageRoot=document.getElementById("coverageRoot");
   scheduleRoot.innerHTML='<div class="empty">Загрузка данных…</div>';
   matrixRoot.innerHTML="";
   crossingsRoot.innerHTML="";
+  coverageRoot.innerHTML="";
   try{
     const [points,routes]=await Promise.all([loadJson("points.json"),loadJson("routes.json")]);
     POINTS=points; ROUTES=routes; DATA_LOADED=true;
@@ -534,6 +671,7 @@ async function loadData(){
     </div>`;
     matrixRoot.innerHTML="";
     crossingsRoot.innerHTML="";
+    coverageRoot.innerHTML="";
     console.error(e);
   }
 }
