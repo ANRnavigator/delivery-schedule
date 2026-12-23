@@ -48,7 +48,10 @@
   .time-cell{font-weight:700;font-size:15px;color:#101828;white-space:nowrap;letter-spacing:.3px}
   .num-cell{white-space:nowrap}
   .num-cell b{font-size:15px}
-  .num-cell .was{display:block;font-weight:400;color:var(--muted);font-size:10px;margin-top:1px}
+  .num-cell .was{display:inline-block;font-weight:400;color:var(--muted);font-size:10px;margin-left:4px}
+  .num-cell .leg{display:inline-block;font-weight:400;color:#475467;font-size:10px;margin-left:4px}
+  .group-badge{display:inline-block;padding:1px 6px;border-radius:6px;font-size:10px;font-weight:700;background:#e0e7ff;color:#3730a3;border:1px solid #c7d2fe;cursor:pointer;margin-left:4px;vertical-align:middle}
+  .group-badge:hover{background:#c7d2fe}
   .origin-cell{white-space:nowrap}
   .days-cell{white-space:nowrap;color:var(--muted);font-size:12px}
   .chain-cell{font-size:13px;color:#344054}
@@ -99,23 +102,26 @@
   table.matrix tr.highlight td{background:#fff8dc !important}
   table.matrix tr.highlight td.store-col{background:#fef3c7 !important}
   table.matrix th.time-line div:last-child{font-weight:400;font-size:11px;color:#667085}
-  .cell-route{display:inline-block;padding:1px 6px;border-radius:4px;font-weight:700;font-size:11px;margin:1px 1px;white-space:nowrap;cursor:default}
+  .cell-route{display:inline-block;padding:1px 6px;border-radius:4px;font-weight:700;font-size:11px;margin:1px 1px;white-space:nowrap;border:none;font-family:inherit}
   .cell-route.yandex{background:var(--yandex);color:#111}
   .cell-route.bulgakov{background:var(--bulgakov);color:#fff}
   .cell-route.rtk{background:var(--rtk);color:#fff}
+  .cell-route.clickable{cursor:pointer}
+  .cell-route.clickable:hover{outline:2px solid #2563eb;transform:scale(1.05)}
   .legend{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:10px;font-size:12px;color:var(--muted)}
   .legend .sw{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:middle;margin-right:4px}
 
   .cross-table td{white-space:normal}
-  .cross-route{display:inline-block;padding:1px 6px;border-radius:4px;font-weight:700;font-size:11px}
+  .cross-route{display:inline-block;padding:1px 6px;border-radius:4px;font-weight:700;font-size:11px;border:none;font-family:inherit;cursor:pointer}
   .cross-route.yandex{background:var(--yandex);color:#111}
   .cross-route.bulgakov{background:var(--bulgakov);color:#fff}
   .cross-route.rtk{background:var(--rtk);color:#fff}
+  .cross-route:hover{outline:2px solid #2563eb}
   .cross-time{font-family:ui-monospace,Consolas,monospace;font-size:12px}
 
   /* Покрытие */
   .cov-controls{display:flex;gap:10px;align-items:center;margin-bottom:10px}
-  .cov-badge{display:inline-block;padding:2px 7px;border-radius:5px;font-weight:700;font-size:11px;margin:1px 2px;cursor:pointer;white-space:nowrap}
+  .cov-badge{display:inline-block;padding:2px 7px;border-radius:5px;font-weight:700;font-size:11px;margin:1px 2px;cursor:pointer;white-space:nowrap;border:none;font-family:inherit}
   .cov-badge.yandex{background:var(--yandex);color:#111}
   .cov-badge.bulgakov{background:var(--bulgakov);color:#fff}
   .cov-badge.rtk{background:var(--rtk);color:#fff}
@@ -127,6 +133,11 @@
   .cov-role{display:block;font-size:10px;color:var(--muted);font-weight:400;margin-top:2px}
   .cov-table td{white-space:normal}
   .cov-summary{margin-bottom:8px;font-size:13px;color:#344054}
+
+  /* Баннер выбранной группы */
+  .group-banner{display:flex;align-items:center;gap:10px;background:#eef2ff;border:1px solid #c7d2fe;color:#3730a3;padding:8px 12px;border-radius:8px;margin-bottom:10px;font-size:13px}
+  .group-banner button{padding:3px 9px;border:1px solid #c7d2fe;border-radius:6px;background:#fff;color:#3730a3;cursor:pointer;font-size:12px}
+  .group-banner button:hover{background:#e0e7ff}
 
   @media (max-width:900px){
     .schedule-wrap{overflow-x:scroll}
@@ -171,7 +182,7 @@
       <span><span class="sw" style="background:var(--bulgakov)"></span>Булгаков</span>
       <span><span class="sw" style="background:var(--rtk)"></span>РТК</span>
       <span>·</span>
-      <span>Наведите на номер — подсказка с днями</span>
+      <span>Клик по номеру маршрута — открыть его в «Графике». Пустые колонки скрыты.</span>
     </div>
     <div id="matrixRoot"></div>
   </section>
@@ -200,6 +211,7 @@
 let POINTS = {};
 let ROUTES = [];
 let DATA_LOADED = false;
+let activeGroup = "";
 
 const DAY_LABEL={daily:"ежедневно",weekdays:"будни",weekends:"выходные"};
 const ORIGIN_ORDER=["KETCH","TOM","MAR","MASH","SAB","OZON"];
@@ -228,12 +240,25 @@ function stopDep(s){return typeof s==="string"?null:s.dep||null;}
 function stopArrNext(s){return typeof s==="string"?false:!!s.arrNextDay;}
 function stopDepNext(s){return typeof s==="string"?false:!!s.depNextDay;}
 
+function getBaseId(r){
+  if(r.id.includes(".")) return r.id.split(".")[0];
+  return r.orig || r.id;
+}
+function getGroupInfo(r){
+  const base = getBaseId(r);
+  const members = ROUTES.filter(x => String(getBaseId(x)) === String(base));
+  const isSplit = r.id.includes(".");
+  const hasSuffix = !isSplit && r.orig && String(r.orig) !== String(r.id);
+  return { base, members, isSplit, hasSuffix, isGrouped: members.length > 1 || isSplit || hasSuffix };
+}
+
 const fDay=document.getElementById("fDay"),fCarrier=document.getElementById("fCarrier"),
       fOrigin=document.getElementById("fOrigin"),fPoint=document.getElementById("fPoint"),
       fRoute=document.getElementById("fRoute"),
       fSearch=document.getElementById("fSearch"),fReset=document.getElementById("fReset");
 
 function resetFilters(){
+  activeGroup = "";
   fDay.value=""; fCarrier.value=""; fOrigin.value=""; fPoint.value=""; fRoute.value=""; fSearch.value="";
   renderSchedule(); renderMatrix(); renderCrossings();
 }
@@ -243,6 +268,7 @@ function filterRoutes(){
   const day=fDay.value,carrier=fCarrier.value,origin=fOrigin.value,point=fPoint.value,route=fRoute.value;
   const q=fSearch.value.trim().toLowerCase();
   return ROUTES.filter(r=>{
+    if(activeGroup && String(getBaseId(r)) !== String(activeGroup)) return false;
     if(!routeMatchesDay(r,day))return false;
     if(carrier&&r.carrier!==carrier)return false;
     if(origin&&r.origin!==origin)return false;
@@ -297,6 +323,42 @@ function detailHtml(r){
   }).join("")}</ol>`;
 }
 
+function openRoute(rid, preferredDay){
+  const r = ROUTES.find(x => x.id === rid);
+  if(!r) return;
+  activeGroup = "";
+  if(preferredDay === "weekdays" || preferredDay === "weekends"){
+    fDay.value = preferredDay;
+  } else if(r.days === "weekdays" && fDay.value === "weekends"){
+    fDay.value = "weekdays";
+  } else if(r.days === "weekends" && fDay.value === "weekdays"){
+    fDay.value = "weekends";
+  }
+  fCarrier.value = "";
+  fOrigin.value = "";
+  fPoint.value = "";
+  fSearch.value = "";
+  fRoute.value = rid;
+  switchTab("schedule");
+  renderSchedule();
+  const row = Array.from(document.querySelectorAll(".route-row")).find(el => el.dataset.rid === rid);
+  if(row){
+    row.scrollIntoView({behavior:"smooth", block:"center"});
+    if(!row.classList.contains("open")) row.click();
+  }
+}
+
+function filterByGroup(base){
+  activeGroup = String(base);
+  fRoute.value = "";
+  fCarrier.value = "";
+  fOrigin.value = "";
+  fPoint.value = "";
+  fSearch.value = "";
+  switchTab("schedule");
+  renderSchedule();
+}
+
 function renderSchedule(){
   if(!DATA_LOADED)return;
   const routes=filterRoutes().slice().sort((a,b)=>{
@@ -307,7 +369,21 @@ function renderSchedule(){
   });
 
   const root=document.getElementById("scheduleRoot");
-  if(!routes.length){root.innerHTML='<div class="empty">Ничего не найдено. Ослабьте фильтры или нажмите «Сбросить фильтры».</div>';return;}
+
+  let bannerHtml = "";
+  if(activeGroup){
+    const members = ROUTES.filter(r => String(getBaseId(r)) === String(activeGroup));
+    bannerHtml = `<div class="group-banner">
+      Показаны маршруты группы <b>№ ${activeGroup}</b> (${members.map(m=>m.id).join(", ")})
+      <button id="clearGroupBtn">Сбросить группу</button>
+    </div>`;
+  }
+
+  if(!routes.length){
+    root.innerHTML = bannerHtml + '<div class="empty">Ничего не найдено. Ослабьте фильтры или нажмите «Сбросить фильтры».</div>';
+    attachGroupBannerHandler(root);
+    return;
+  }
 
   let prevTime=null;
   let rowsHtml="";
@@ -319,12 +395,24 @@ function renderSchedule(){
     const o=POINTS[r.origin];
     const cc=carrierClass(r.carrier);
     const dayTxt=DAY_LABEL[r.days];
-    const wasTxt=r.id!==r.orig?`<span class="was">было ${r.orig}</span>`:"";
+    const gi = getGroupInfo(r);
+
+    let groupHtml = "";
+    if(gi.isGrouped){
+      let legHtml = "";
+      if(gi.isSplit){
+        const leg = r.id.split(".")[1];
+        legHtml = `<span class="leg">плечо ${leg}/${gi.members.length}</span>`;
+      } else if(gi.hasSuffix){
+        legHtml = `<span class="was">было ${r.orig}</span>`;
+      }
+      groupHtml = `<button class="group-badge" data-group="${gi.base}" title="Все маршруты группы ${gi.base}: ${gi.members.map(m=>m.id).join(', ')}">гр. ${gi.base}</button>${legHtml}`;
+    }
 
     rowsHtml+=`
       <tr class="route-row${sepClass}" data-idx="${idx}" data-rid="${r.id}">
         <td class="time-cell">${r.time}</td>
-        <td class="num-cell"><b>${r.id}</b>${wasTxt}</td>
+        <td class="num-cell"><b>${r.id}</b>${groupHtml}</td>
         <td class="origin-cell">${o.name}</td>
         <td><span class="carrier ${cc}">${r.carrier}</span></td>
         <td class="days-cell">${dayTxt}</td>
@@ -335,7 +423,7 @@ function renderSchedule(){
       </tr>`;
   });
 
-  root.innerHTML=`
+  root.innerHTML = bannerHtml + `
     <div class="schedule-wrap">
       <table class="schedule-table">
         <thead>
@@ -352,6 +440,15 @@ function renderSchedule(){
       </table>
     </div>`;
 
+  attachGroupBannerHandler(root);
+
+  root.querySelectorAll(".group-badge").forEach(btn=>{
+    btn.addEventListener("click", e=>{
+      e.stopPropagation();
+      filterByGroup(btn.dataset.group);
+    });
+  });
+
   root.querySelectorAll(".route-row").forEach(row=>{
     row.addEventListener("click",()=>{
       const idx=row.dataset.idx;
@@ -364,28 +461,61 @@ function renderSchedule(){
   });
 }
 
+function attachGroupBannerHandler(root){
+  const btn = root.querySelector("#clearGroupBtn");
+  if(btn){
+    btn.addEventListener("click",()=>{
+      activeGroup = "";
+      renderSchedule();
+    });
+  }
+}
+
 function renderMatrix(){
   if(!DATA_LOADED)return;
   const root=document.getElementById("matrixRoot");
   const selectedStore=fPoint.value;
 
-  const colMap=new Map();
-  ROUTES.forEach(r=>{const k=r.origin+"|"+r.time;if(!colMap.has(k))colMap.set(k,{origin:r.origin,time:r.time});});
+  const dayFilter = fDay.value;
+  const carrierFilter = fCarrier.value;
+  const baseRoutes = ROUTES.filter(r=>{
+    if(!routeMatchesDay(r, dayFilter)) return false;
+    if(carrierFilter && r.carrier !== carrierFilter) return false;
+    return true;
+  });
+
+  // колонки: только те (origin+time), где есть хотя бы одна точка разгрузки
+  const colMap = new Map();
+  baseRoutes.forEach(r=>{
+    const hasDelivery = r.stops.some(s => isDeliveryPoint(stopPoint(s)));
+    if(!hasDelivery) return;
+    const k = r.origin + "|" + r.time;
+    if(!colMap.has(k)) colMap.set(k, {origin:r.origin, time:r.time});
+  });
+
   const cols=[...colMap.values()].sort((a,b)=>timeKey(a.time)-timeKey(b.time)||ORIGIN_ORDER.indexOf(a.origin)-ORIGIN_ORDER.indexOf(b.origin));
 
   const stores=Object.entries(POINTS).filter(([k])=>isDeliveryPoint(k)).sort((a,b)=>a[1].name.localeCompare(b[1].name));
+
+  if(!cols.length){
+    root.innerHTML = '<div class="empty">Нет заполненных колонок при текущих фильтрах.</div>';
+    return;
+  }
+
   const head=cols.map(c=>`<th class="time-line"><div>${POINTS[c.origin].name}</div><div>${c.time}</div></th>`).join("");
 
   const body=stores.map(([sk,p])=>{
     const highlight=sk===selectedStore?"highlight":"";
     const cells=cols.map(c=>{
-      const routes=ROUTES.filter(r=>r.origin===c.origin&&r.time===c.time&&r.stops.some(s=>stopPoint(s)===sk));
+      const routes=baseRoutes.filter(r=>r.origin===c.origin&&r.time===c.time&&r.stops.some(s=>stopPoint(s)===sk));
       if(!routes.length)return `<td class="empty-cell">—</td>`;
       const badges=routes.map(r=>{
         const cc=carrierClass(r.carrier);
         const dayTxt=DAY_LABEL[r.days];
-        const was=r.id!==r.orig?` (было ${r.orig})`:"";
-        return `<span class="cell-route ${cc}" title="${r.carrier} · ${dayTxt} · №${r.id}${was}">${r.id}</span>`;
+        const gi = getGroupInfo(r);
+        const was=gi.hasSuffix?` (было ${r.orig})`:"";
+        const groupTxt=gi.isGrouped?` · гр.${gi.base}`:"";
+        return `<button class="cell-route clickable ${cc}" data-rid="${r.id}" title="${r.carrier} · ${dayTxt} · №${r.id}${was}${groupTxt}">${r.id}</button>`;
       }).join("");
       return `<td>${badges}</td>`;
     }).join("");
@@ -400,7 +530,7 @@ function renderMatrix(){
     const exists=stores.some(([sk])=>sk===selectedStore);
     if(!exists) notice=`<div class="empty" style="margin-bottom:10px">Точка «${POINTS[selectedStore].name}» не является точкой разгрузки в текущих маршрутах.</div>`;
     else{
-      const cnt=ROUTES.filter(r=>r.stops.some(s=>stopPoint(s)===selectedStore)).length;
+      const cnt=baseRoutes.filter(r=>r.stops.some(s=>stopPoint(s)===selectedStore)).length;
       if(!cnt) notice=`<div class="empty" style="margin-bottom:10px">В текущих маршрутах в «${POINTS[selectedStore].name}» ничего не доставляется.</div>`;
     }
   }
@@ -414,6 +544,12 @@ function renderMatrix(){
       <tbody>${body}</tbody>
     </table>
   </div>`;
+
+  root.querySelectorAll(".cell-route.clickable").forEach(btn=>{
+    btn.addEventListener("click", ()=>{
+      openRoute(btn.dataset.rid, fDay.value || null);
+    });
+  });
 }
 
 function parseTime(t){const[h,m]=t.split(":").map(Number);return h*60+m;}
@@ -467,6 +603,7 @@ function renderCrossings(){
 
   if(!overlaps.length){
     const active=[];
+    if(activeGroup) active.push("группа "+activeGroup);
     if(fDay.value)active.push("день");
     if(fCarrier.value)active.push("перевозчик");
     if(fOrigin.value)active.push("стартовая точка: "+POINTS[fOrigin.value].name);
@@ -485,9 +622,9 @@ function renderCrossings(){
     const ccA=carrierClass(o.A.route.carrier), ccB=carrierClass(o.B.route.carrier);
     return `<tr>
       <td><b>${p?p.name:o.point}</b>${p?`<div class="small" style="color:#667085">${p.address||""}</div>`:""}</td>
-      <td><span class="cross-route ${ccA}">№${o.A.route.id}</span> <span class="small">${o.A.route.carrier}</span></td>
+      <td><button class="cross-route ${ccA}" data-rid="${o.A.route.id}">№${o.A.route.id}</button> <span class="small">${o.A.route.carrier}</span></td>
       <td class="cross-time">${fmtMin(o.A.arr)} – ${fmtMin(o.A.dep)}</td>
-      <td><span class="cross-route ${ccB}">№${o.B.route.id}</span> <span class="small">${o.B.route.carrier}</span></td>
+      <td><button class="cross-route ${ccB}" data-rid="${o.B.route.id}">№${o.B.route.id}</button> <span class="small">${o.B.route.carrier}</span></td>
       <td class="cross-time">${fmtMin(o.B.arr)} – ${fmtMin(o.B.dep)}</td>
       <td class="cross-time">${fmtMin(o.start)} – ${fmtMin(o.end)} <span class="small">(${fmtDur(o.dur)})</span></td>
     </tr>`;
@@ -508,6 +645,10 @@ function renderCrossings(){
       <tbody>${rows}</tbody>
     </table>
   </div>`;
+
+  root.querySelectorAll(".cross-route").forEach(btn=>{
+    btn.addEventListener("click", ()=>openRoute(btn.dataset.rid, null));
+  });
 }
 
 function classifyTomWave(time){
@@ -551,7 +692,7 @@ function renderCoverage(){
     if(missing.length)badCount++; else okCount++;
 
     const badge=(list, extra=false)=>list.length
-      ? list.map(r=>`<span class="cov-badge ${carrierClass(r.carrier)}${extra?" extra":""}" data-rid="${r.id}" title="${r.carrier} · ${DAY_LABEL[r.days]} · ${r.time}${extra?" · доп":""}">${r.id}</span>`).join(" ")
+      ? list.map(r=>`<button class="cov-badge ${carrierClass(r.carrier)}${extra?" extra":""}" data-rid="${r.id}" title="${r.carrier} · ${DAY_LABEL[r.days]} · ${r.time}${extra?" · доп":""}">${r.id}</button>`).join(" ")
       : `<span class="cov-none">—</span>`;
 
     const status = missing.length
@@ -588,21 +729,9 @@ function renderCoverage(){
   root.querySelectorAll(".cov-badge").forEach(b=>{
     b.addEventListener("click",e=>{
       e.stopPropagation();
-      openRouteFromCoverage(b.dataset.rid, covDay);
+      openRoute(b.dataset.rid, covDay);
     });
   });
-}
-
-function openRouteFromCoverage(rid, day){
-  fDay.value = day === "weekdays" ? "weekdays" : "weekends";
-  fCarrier.value = "";
-  fOrigin.value = "";
-  fPoint.value = "";
-  fSearch.value = "";
-  fRoute.value = rid;
-  switchTab("schedule");
-  const row=document.querySelector(`.route-row[data-rid="${rid}"]`);
-  if(row) row.click();
 }
 
 function switchTab(tabName){
@@ -629,8 +758,9 @@ function initUI(){
     .sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}))
     .forEach(id=>{const o=document.createElement("option");o.value=id;o.textContent=id;fRoute.appendChild(o);});
 
-  [fDay,fCarrier,fOrigin,fPoint,fRoute].forEach(el=>el.addEventListener("change",()=>{renderSchedule();renderMatrix();renderCrossings();}));
-  fSearch.addEventListener("input",()=>{renderSchedule();renderCrossings();});
+  [fDay,fCarrier,fOrigin,fPoint].forEach(el=>el.addEventListener("change",()=>{renderSchedule();renderMatrix();renderCrossings();}));
+  fRoute.addEventListener("change",()=>{activeGroup=""; renderSchedule(); renderMatrix(); renderCrossings();});
+  fSearch.addEventListener("input",()=>{renderSchedule(); renderCrossings();});
   document.getElementById("covDay").addEventListener("change",renderCoverage);
 
   document.querySelectorAll(".view-tab").forEach(tab=>{
