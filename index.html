@@ -20,6 +20,8 @@
   select,input[type=search]{padding:6px 9px;border:1px solid #cfd4dc;border-radius:6px;background:#fff;font-size:13px}
   input[type=search]{min-width:220px}
   #fPoint{min-width:220px;font-weight:600;border-color:#93c5fd}
+  #fReset{padding:6px 12px;border:1px solid #cfd4dc;border-radius:6px;background:#f8fafc;cursor:pointer;font-size:13px;color:#344054}
+  #fReset:hover{background:#eef1f5}
 
   .view-tabs{display:flex;background:#fff;border-bottom:2px solid var(--line);padding:0 20px;flex-wrap:wrap}
   .view-tab{padding:10px 18px;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;font-weight:500;font-size:13px;color:#475467}
@@ -133,6 +135,7 @@
   <select id="fOrigin"><option value="">Все стартовые точки</option></select>
   <select id="fPoint"><option value="">Все точки разгрузки</option></select>
   <input id="fSearch" type="search" placeholder="Поиск: точка, адрес, телефон, №">
+  <button id="fReset" title="Сбросить все фильтры">Сбросить фильтры</button>
 </div>
 
 <div class="view-tabs">
@@ -197,7 +200,13 @@ function stopDepNext(s){return typeof s==="string"?false:!!s.depNextDay;}
 
 const fDay=document.getElementById("fDay"),fCarrier=document.getElementById("fCarrier"),
       fOrigin=document.getElementById("fOrigin"),fPoint=document.getElementById("fPoint"),
-      fSearch=document.getElementById("fSearch");
+      fSearch=document.getElementById("fSearch"),fReset=document.getElementById("fReset");
+
+function resetFilters(){
+  fDay.value=""; fCarrier.value=""; fOrigin.value=""; fPoint.value=""; fSearch.value="";
+  renderSchedule(); renderMatrix(); renderCrossings();
+}
+fReset.addEventListener("click",resetFilters);
 
 function filterRoutes(){
   const day=fDay.value,carrier=fCarrier.value,origin=fOrigin.value,point=fPoint.value;
@@ -266,7 +275,7 @@ function renderSchedule(){
   });
 
   const root=document.getElementById("scheduleRoot");
-  if(!routes.length){root.innerHTML='<div class="empty">Ничего не найдено. Ослабьте фильтры.</div>';return;}
+  if(!routes.length){root.innerHTML='<div class="empty">Ничего не найдено. Ослабьте фильтры или нажмите «Сбросить фильтры».</div>';return;}
 
   let prevTime=null;
   let rowsHtml="";
@@ -381,6 +390,11 @@ function fmtMin(m){
   const h=String(Math.floor(mm/60)).padStart(2,"0"); const mi=String(mm%60).padStart(2,"0");
   return `${h}:${mi}${d?" (след. день)":""}`;
 }
+function fmtDur(min){
+  if(min<60)return `${min} мин`;
+  const h=Math.floor(min/60), m=min%60;
+  return m? `${h} ч ${m} мин` : `${h} ч`;
+}
 
 function renderCrossings(){
   if(!DATA_LOADED)return;
@@ -398,7 +412,7 @@ function renderCrossings(){
       if(stopDepNext(s))d+=1440;
       if(d<a)d+=1440;
       if(!byPoint.has(sk))byPoint.set(sk,[]);
-      byPoint.get(sk).push({route:r,arr:a,dep:d,arrText:arr,depText:dep,arrNext:stopArrNext(s),depNext:stopDepNext(s)});
+      byPoint.get(sk).push({route:r,arr:a,dep:d});
     });
   });
 
@@ -408,6 +422,8 @@ function renderCrossings(){
       for(let j=i+1;j<arr.length;j++){
         const A=arr[i], B=arr[j];
         if(A.route.id===B.route.id)continue;
+        // одно и то же физическое плечо/машина, разрезанное на части
+        if(A.route.carrier===B.route.carrier && A.route.orig===B.route.orig)continue;
         const s=Math.max(A.arr,B.arr), e=Math.min(A.dep,B.dep);
         if(s<e){
           overlaps.push({point:pt,A,B,start:s,end:e,dur:e-s});
@@ -416,10 +432,19 @@ function renderCrossings(){
     }
   });
 
-  overlaps.sort((x,y)=> x.point.localeCompare(y.point) || x.start-y.start);
+  overlaps.sort((x,y)=> (POINTS[x.point]?.name||x.point).localeCompare(POINTS[y.point]?.name||y.point) || x.start-y.start);
 
   if(!overlaps.length){
-    root.innerHTML='<div class="empty">Строгих пересечений не найдено. Проверьте фильтры: пересечения считаются только по маршрутам с заполненными arr/dep.</div>';
+    const active=[];
+    if(fDay.value)active.push("день");
+    if(fCarrier.value)active.push("перевозчик");
+    if(fOrigin.value)active.push("стартовая точка: "+POINTS[fOrigin.value].name);
+    if(fPoint.value)active.push("точка разгрузки");
+    if(fSearch.value.trim())active.push("поиск");
+    const hint = active.length
+      ? `Сейчас включены фильтры: <b>${active.join(", ")}</b>. Пересечения считаются среди маршрутов с временем по остановкам (РТК). Попробуйте нажать «Сбросить фильтры» или выбрать «Все стартовые точки».`
+      : `Строгих пересечений не найдено.`;
+    root.innerHTML=`<div class="empty">${hint}</div>`;
     return;
   }
 
@@ -432,7 +457,7 @@ function renderCrossings(){
       <td class="cross-time">${fmtMin(o.A.arr)} – ${fmtMin(o.A.dep)}</td>
       <td><span class="cross-route ${ccB}">№${o.B.route.id}</span> <span class="small">${o.B.route.carrier}</span></td>
       <td class="cross-time">${fmtMin(o.B.arr)} – ${fmtMin(o.B.dep)}</td>
-      <td class="cross-time">${fmtMin(o.start)} – ${fmtMin(o.end)} <span class="small">(${o.dur} мин)</span></td>
+      <td class="cross-time">${fmtMin(o.start)} – ${fmtMin(o.end)} <span class="small">(${fmtDur(o.dur)})</span></td>
     </tr>`;
   }).join("");
 
