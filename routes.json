@@ -24,6 +24,7 @@
   {"id":"4Т","orig":"4","carrier":"Булгаков","days":"daily","origin":"TOM","time":"15:00","stops":["OKTYABRSKY","KRASNAYA_GORKA","NEKRASOVKA"]},
   {"id":"8","orig":"8","carrier":"Булгаков","days":"weekends","origin":"TOM","time":"09:00","stops":["PROFSOYUZNAYA","SOSENSKOE","KHIMKI","TOM"]},
   {"id":"10","orig":"10","carrier":"Булгаков","days":"weekends","origin":"TOM","time":"09:00","stops":["KRASNOGORSK","ODINTSOVO","TOM"]},
+  {"id":"11","orig":"11","carrier":"Булгаков","days":"weekdays","origin":"TOM","time":"08:30","stops":["PROFSOYUZNAYA","KRASNOGORSK","TOM"]},
 
   {"id":"25.1","orig":"25","carrier":"РТК","days":"daily","origin":"MAR","time":"09:00","stops":[
     {"point":"MAR","arr":"09:00","dep":"09:30"},
