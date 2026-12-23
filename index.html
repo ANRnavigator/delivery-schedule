@@ -30,36 +30,42 @@
   .view{display:none}
   .view.active{display:block}
 
-  .time-block{background:var(--card);border:1px solid var(--line);border-radius:10px;margin-bottom:14px;overflow:hidden}
-  .time-head{display:flex;align-items:center;gap:12px;padding:10px 16px;background:#eef4fb;border-bottom:1px solid var(--line)}
-  .time-head h2{margin:0;font-size:20px;font-weight:700;letter-spacing:.5px}
-  .time-head .count{color:var(--muted);font-size:12px}
+  /* Таблица графика */
+  .schedule-wrap{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:10px}
+  .schedule-table{width:100%;border-collapse:collapse;font-size:13px}
+  .schedule-table thead th{
+    background:#eef1f5;padding:9px 12px;text-align:left;font-weight:600;font-size:12px;color:#344054;
+    border-bottom:1px solid var(--line);white-space:nowrap;position:sticky;top:0;z-index:2;
+  }
+  .schedule-table td{padding:8px 12px;border-bottom:1px solid #eef1f5;vertical-align:top}
 
-  .origin-block{padding:0}
-  .origin-head{padding:8px 16px;background:#f8fafc;border-bottom:1px solid var(--line);font-weight:600;font-size:14px}
-  .origin-head .origin-name{color:var(--accent)}
-  .origin-head .origin-addr{color:var(--muted);font-weight:400;font-size:12px;margin-left:8px}
+  .schedule-table tr.route-row{cursor:pointer}
+  .schedule-table tr.route-row:hover td{background:#f0f6ff}
+  .schedule-table tr.route-row.open td{background:#f0f6ff}
+  .schedule-table tr.route-row.new-time td{border-top:2px solid #b8c4d4}
 
-  .route-row{display:grid;grid-template-columns:60px 90px 110px 1fr;gap:8px;padding:8px 16px;border-bottom:1px solid #eef1f5;cursor:pointer;align-items:start;transition:background .1s}
-  .route-row:hover{background:#f0f6ff}
-  .route-row:last-child{border-bottom:none}
-  .route-row.open{background:#f0f6ff}
-  .r-num{font-weight:700;font-size:15px}
-  .r-num .was{font-weight:400;color:var(--muted);font-size:11px;display:block}
+  .time-cell{font-weight:700;font-size:15px;color:#101828;white-space:nowrap;letter-spacing:.3px}
+  .num-cell{white-space:nowrap}
+  .num-cell b{font-size:15px}
+  .num-cell .was{display:block;font-weight:400;color:var(--muted);font-size:10px;margin-top:1px}
+  .num-cell .prelim{display:block;color:var(--warn);font-style:italic;font-size:11px;margin-top:1px}
+  .origin-cell{white-space:nowrap}
+  .days-cell{white-space:nowrap;color:var(--muted);font-size:12px}
+  .chain-cell{font-size:13px;color:#344054}
+  .chain-cell .stopname{white-space:nowrap}
+  .chain-cell .arrow{color:#98a2b3;margin:0 4px}
+  .chain-cell .rc-end{color:var(--muted)}
+  .chain-cell .match{background:#fef3c7;padding:0 4px;border-radius:4px;font-weight:700}
+
   .carrier{display:inline-block;padding:2px 8px;border-radius:10px;font-size:12px;font-weight:600;white-space:nowrap}
   .carrier.yandex{background:var(--yandex);color:#111}
   .carrier.bulgakov{background:var(--bulgakov);color:#fff}
   .carrier.rtk{background:var(--rtk);color:#fff}
-  .r-days{font-size:12px;color:var(--muted)}
-  .r-days .prelim{color:var(--warn);font-style:italic}
-  .r-chain{font-size:13px;color:#344054}
-  .r-chain .stopname{white-space:nowrap}
-  .r-chain .arrow{color:#98a2b3;margin:0 4px}
-  .r-chain .rc-end{color:var(--muted)}
-  .r-chain .match{background:#fef3c7;padding:0 4px;border-radius:4px;font-weight:700}
 
-  .route-detail{display:none;padding:10px 16px 14px 90px;background:#fbfdff;border-bottom:1px solid #eef1f5}
-  .route-detail.open{display:block}
+  /* Детали маршрута (раскрывающаяся строка) */
+  .route-detail{display:none;background:#fbfdff}
+  .route-detail.open{display:table-row}
+  .route-detail > td{padding:8px 12px 14px 12px;border-bottom:1px solid #eef1f5}
   .stop-list{list-style:none;margin:0;padding:0}
   .stop-list li{display:grid;grid-template-columns:28px 1fr;gap:10px;padding:6px 0;border-bottom:1px dashed #e5e7eb}
   .stop-list li:last-child{border-bottom:none}
@@ -75,11 +81,13 @@
   .stop-list .sphone{color:#1d4ed8;font-size:12px;margin-top:1px}
   .stop-list .scoords{color:#667085;font-size:11px;margin-top:1px;font-family:ui-monospace,Consolas,monospace}
   .stop-list .snote{color:var(--warn);font-size:12px;margin-top:2px;font-style:italic}
+  .stop-list li.match-row{background:#fff8dc;padding-left:6px;border-radius:6px;margin-left:-6px}
 
   .empty{color:var(--muted);padding:30px;text-align:center;background:var(--card);border:1px solid var(--line);border-radius:10px}
   a{color:#1d4ed8;text-decoration:none}
   a:hover{text-decoration:underline}
 
+  /* Матрица */
   .matrix-wrap{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:10px;max-height:calc(100vh - 240px);overflow-y:auto}
   table.matrix{border-collapse:separate;border-spacing:0;font-size:12px;width:max-content;min-width:100%}
   table.matrix th, table.matrix td{padding:6px 8px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);vertical-align:top;white-space:nowrap}
@@ -98,18 +106,16 @@
   .legend{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:10px;font-size:12px;color:var(--muted)}
   .legend .sw{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:middle;margin-right:4px}
 
-  @media (max-width:720px){
-    .route-row{grid-template-columns:48px 1fr;gap:4px 10px}
-    .r-days{grid-column:2}
-    .r-chain{grid-column:1/-1}
-    .route-detail{padding-left:16px}
+  @media (max-width:900px){
+    .schedule-wrap{overflow-x:scroll}
+    .schedule-table{min-width:900px}
   }
 </style>
 </head>
 <body>
 <header>
   <h1>График доставок — по времени, стартовым точкам и магазинам</h1>
-  <div class="sub">Данные загружаются из <b>points.json</b> и <b>routes.json</b>. Чтобы обновить расписание, правьте эти файлы на GitHub — <b>index.html</b> трогать не нужно.</div>
+  <div class="sub">Данные загружаются из <b>points.json</b> и <b>routes.json</b>. Клик по строке — раскрыть остановки с адресами, телефонами и координатами.</div>
 </header>
 
 <div class="filters">
@@ -190,10 +196,12 @@ function chainHtml(r){
 }
 
 function detailHtml(r){
+  const matchKey=fPoint.value;
   return `<ol class="stop-list">${r.stops.map(sk=>{
     const p=POINTS[sk];
     const rc=roleClass(p.role);
-    return `<li>
+    const matchCls = sk===matchKey ? " match-row" : "";
+    return `<li class="${matchCls}">
       <div class="snum"></div>
       <div>
         <div class="sname">${p.name}<span class="srole ${rc}">${p.role}</span></div>
@@ -206,61 +214,69 @@ function detailHtml(r){
   }).join("")}</ol>`;
 }
 
-function plural(n,one,few,many){const n10=n%10,n100=n%100;if(n10===1&&n100!==11)return one;if(n10>=2&&n10<=4&&(n100<10||n100>=20))return few;return many;}
-
 function renderSchedule(){
   if(!DATA_LOADED)return;
-  const routes=filterRoutes();
+  const routes=filterRoutes().slice().sort((a,b)=>{
+    const t=timeKey(a.time)-timeKey(b.time); if(t) return t;
+    const o=ORIGIN_ORDER.indexOf(a.origin)-ORIGIN_ORDER.indexOf(b.origin); if(o) return o;
+    const c=a.carrier.localeCompare(b.carrier); if(c) return c;
+    return a.id.localeCompare(b.id,undefined,{numeric:true});
+  });
+
   const root=document.getElementById("scheduleRoot");
   if(!routes.length){root.innerHTML='<div class="empty">Ничего не найдено. Ослабьте фильтры.</div>';return;}
 
-  const byTime=new Map();
-  routes.forEach(r=>{
-    if(!byTime.has(r.time))byTime.set(r.time,new Map());
-    const byOrigin=byTime.get(r.time);
-    if(!byOrigin.has(r.origin))byOrigin.set(r.origin,[]);
-    byOrigin.get(r.origin).push(r);
+  let prevTime=null;
+  let rowsHtml="";
+  routes.forEach((r,idx)=>{
+    const isFirstOfGroup = r.time !== prevTime;
+    prevTime = r.time;
+    const sepClass = (isFirstOfGroup && idx>0) ? " new-time" : "";
+
+    const o=POINTS[r.origin];
+    const cc=carrierClass(r.carrier);
+    const dayTxt=r.days==="daily"?"ежедневно":r.days==="weekdays"?"будни":"выходные";
+    const wasTxt=r.id!==r.orig?`<span class="was">было ${r.orig}</span>`:"";
+    const prelimTxt=r.prelim?`<span class="prelim">предв.</span>`:"";
+
+    rowsHtml+=`
+      <tr class="route-row${sepClass}" data-idx="${idx}">
+        <td class="time-cell">${r.time}</td>
+        <td class="num-cell"><b>${r.id}</b>${wasTxt}${prelimTxt}</td>
+        <td class="origin-cell">${o.name}</td>
+        <td><span class="carrier ${cc}">${r.carrier}</span></td>
+        <td class="days-cell">${dayTxt}</td>
+        <td class="chain-cell">${chainHtml(r)}</td>
+      </tr>
+      <tr class="route-detail" data-idx="${idx}">
+        <td colspan="6">${detailHtml(r)}</td>
+      </tr>`;
   });
 
-  const times=[...byTime.keys()].sort((a,b)=>timeKey(a)-timeKey(b));
-  let html="";
-  times.forEach(t=>{
-    const byOrigin=byTime.get(t);
-    const originKeys=[...byOrigin.keys()].sort((a,b)=>ORIGIN_ORDER.indexOf(a)-ORIGIN_ORDER.indexOf(b));
-    const totalRoutes=originKeys.reduce((s,k)=>s+byOrigin.get(k).length,0);
-    html+=`<section class="time-block">
-      <div class="time-head"><h2>${t}</h2><span class="count">${totalRoutes} ${plural(totalRoutes,"маршрут","маршрута","маршрутов")}</span></div>`;
-    originKeys.forEach(ok=>{
-      const list=byOrigin.get(ok).sort((a,b)=>a.carrier.localeCompare(b.carrier)||a.id.localeCompare(b.id,undefined,{numeric:true}));
-      const o=POINTS[ok];
-      html+=`<div class="origin-block">
-        <div class="origin-head"><span class="origin-name">Из: ${o.name}</span><span class="origin-addr">${o.address}</span></div>`;
-      list.forEach(r=>{
-        const dayTxt=r.days==="daily"?"ежедневно":r.days==="weekdays"?"будни":"выходные";
-        const wasTxt=r.id!==r.orig?`<span class="was">было ${r.orig}</span>`:"";
-        const cc=carrierClass(r.carrier);
-        html+=`
-          <div class="route-row" data-rid="${r.id}" data-time="${t}">
-            <div class="r-num">${r.id}${wasTxt}</div>
-            <div><span class="carrier ${cc}">${r.carrier}</span></div>
-            <div class="r-days">${dayTxt}${r.prelim?' <span class="prelim">предв.</span>':""}</div>
-            <div class="r-chain">${chainHtml(r)}</div>
-          </div>
-          <div class="route-detail" data-rid="${r.id}" data-time="${t}">${detailHtml(r)}</div>`;
-      });
-      html+=`</div>`;
-    });
-    html+=`</section>`;
-  });
-  root.innerHTML=html;
+  root.innerHTML=`
+    <div class="schedule-wrap">
+      <table class="schedule-table">
+        <thead>
+          <tr>
+            <th>Время</th>
+            <th>№</th>
+            <th>Старт</th>
+            <th>Перевозчик</th>
+            <th>Дни</th>
+            <th>Точки</th>
+          </tr>
+        </thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+    </div>`;
 
   root.querySelectorAll(".route-row").forEach(row=>{
     row.addEventListener("click",()=>{
-      const rid=row.dataset.rid,t=row.dataset.time;
-      const detail=root.querySelector(`.route-detail[data-rid="${rid}"][data-time="${t}"]`);
+      const idx=row.dataset.idx;
+      const detail=root.querySelector(`.route-detail[data-idx="${idx}"]`);
       const isOpen=detail.classList.contains("open");
-      root.querySelectorAll(`.route-detail[data-rid="${rid}"][data-time="${t}"]`).forEach(d=>d.classList.remove("open"));
-      root.querySelectorAll(`.route-row[data-rid="${rid}"][data-time="${t}"]`).forEach(d=>d.classList.remove("open"));
+      root.querySelectorAll(".route-detail.open").forEach(d=>d.classList.remove("open"));
+      root.querySelectorAll(".route-row.open").forEach(d=>d.classList.remove("open"));
       if(!isOpen){detail.classList.add("open");row.classList.add("open");}
     });
   });
@@ -276,7 +292,6 @@ function renderMatrix(){
   const cols=[...colMap.values()].sort((a,b)=>timeKey(a.time)-timeKey(b.time)||ORIGIN_ORDER.indexOf(a.origin)-ORIGIN_ORDER.indexOf(b.origin));
 
   const stores=Object.entries(POINTS).filter(([k])=>!isRC(k)).sort((a,b)=>a[1].name.localeCompare(b[1].name));
-
   const head=cols.map(c=>`<th class="time-line"><div>${POINTS[c.origin].name}</div><div>${c.time}</div></th>`).join("");
 
   const body=stores.map(([sk,p])=>{
@@ -368,7 +383,6 @@ async function loadData(){
       Откройте страницу через GitHub Pages или локальный сервер:<br>
       <code>python -m http.server</code> → <code>http://localhost:8000/</code>
     </div>`;
-    matrixRoot.innerHTML="";
     console.error(e);
   }
 }
