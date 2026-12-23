@@ -30,7 +30,6 @@
   .view{display:none}
   .view.active{display:block}
 
-  /* График */
   .time-block{background:var(--card);border:1px solid var(--line);border-radius:10px;margin-bottom:14px;overflow:hidden}
   .time-head{display:flex;align-items:center;gap:12px;padding:10px 16px;background:#eef4fb;border-bottom:1px solid var(--line)}
   .time-head h2{margin:0;font-size:20px;font-weight:700;letter-spacing:.5px}
@@ -81,7 +80,6 @@
   a{color:#1d4ed8;text-decoration:none}
   a:hover{text-decoration:underline}
 
-  /* Матрица */
   .matrix-wrap{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:10px;max-height:calc(100vh - 240px);overflow-y:auto}
   table.matrix{border-collapse:separate;border-spacing:0;font-size:12px;width:max-content;min-width:100%}
   table.matrix th, table.matrix td{padding:6px 8px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);vertical-align:top;white-space:nowrap}
@@ -111,7 +109,7 @@
 <body>
 <header>
   <h1>График доставок — по времени, стартовым точкам и магазинам</h1>
-  <div class="sub">Клик по маршруту — раскрыть адреса, телефоны, координаты. Фильтр «Точка разгрузки» оставляет маршруты с этим магазином и подсвечивает его в матрице.</div>
+  <div class="sub">Данные загружаются из <b>points.json</b> и <b>routes.json</b>. Чтобы обновить расписание, правьте эти файлы на GitHub — <b>index.html</b> трогать не нужно.</div>
 </header>
 
 <div class="filters">
@@ -148,60 +146,9 @@
 </main>
 
 <script>
-const POINTS = {
-  KETCH:{name:"Кетчерская",role:"РЦ",address:"г. Москва, ул. Кетчерская, д. 2а",lat:55.741521,lon:37.818696,phone:"79637146749"},
-  TOM:{name:"Томилино",role:"РЦ",address:"Московская область, г.о. Люберцы, пгт Томилино, территория Логистический Центр, к38",lat:55.642838,lon:37.925800,phone:"79252446096"},
-  MASH:{name:"Машково",role:"РЦ",address:"Московская область, г.о. Люберцы, д. Машково, Машковский проезд, 12",lat:55.681470,lon:37.981381,phone:""},
-  MAR:{name:"Марусино",role:"РЦ",address:"Московская область, г.о. Люберцы, пгт Красково, Ново-Марусинский проезд, 4",lat:55.686163,lon:37.985513,phone:""},
-  SAB:{name:"Сабурово (РЦ4)",role:"РЦ4 / донор+получатель",address:"г. Москва, Каширское шоссе, д. 53, к. 1",lat:55.639115,lon:37.691216,phone:""},
-  BRAT:{name:"Братиславская",role:"Магазин",address:"г. Москва, ул. Братиславская, д. 14",lat:55.659124,lon:37.755015,phone:"79661826755"},
-  PEROVO:{name:"Перово",role:"Магазин",address:"г. Москва, 2-я Владимирская ул., 6, корп. 1",lat:55.761740,lon:37.777760,phone:"79661826695"},
-  NEKRASOVKA:{name:"Некрасовка",role:"Магазин",address:"г. Москва, ул. Вертолетчиков, д. 4, корп. 6",lat:55.702805,lon:37.946643,phone:"79637147017"},
-  OKTYABRSKY:{name:"Октябрьский",role:"Магазин",address:"Московская область, г.о. Люберцы, пгт Октябрьский, ул. Ленина, д. 25",lat:55.608368,lon:37.976108,phone:"79779145125"},
-  KRASNAYA_GORKA:{name:"Красная Горка",role:"Магазин",address:"Московская область, г. Люберцы, проспект Победы, д. 6",lat:55.690303,lon:37.909327,phone:"79661826787"},
-  KRASNOGORSK:{name:"Красногорск",role:"Магазин",address:"Московская область, г. Красногорск, ул. Жуковского, д. 7",lat:55.815564,lon:37.324569,phone:"79637147009"},
-  SOSENSKOE:{name:"Сосенское",role:"Магазин",address:"г. Москва, поселение Сосенское, ул. Николо-Хованская, д. 7, стр. 1",lat:55.588883,lon:37.451528,phone:"79637147232"},
-  PROFSOYUZNAYA:{name:"Профсоюзная",role:"Магазин",address:"г. Москва, ул. Профсоюзная, д. 140",lat:55.626904,lon:37.511014,phone:"79261352868"},
-  LIPETSKAYA:{name:"Липецкая",role:"Магазин",address:"г. Москва, ул. Липецкая, д. 50, стр. 2",lat:55.579836,lon:37.681739,phone:"79255920227"},
-  DOMODEDOVO:{name:"Домодедово",role:"Магазин",address:"Московская область, г. Домодедово, Каширское шоссе, д. 8",lat:55.437174,lon:37.768004,phone:"79261346202"},
-  DOLGOPRUDNY:{name:"Долгопрудный",role:"Магазин",address:"Московская область, г. Долгопрудный, Лихачевский проспект, д. 68",lat:55.933564,lon:37.493308,phone:"79261324205"},
-  KHIMKI:{name:"Химки",role:"Магазин",address:"Московская область, г. Химки, Юбилейный проспект, д. 70, стр. 1",lat:55.894662,lon:37.411041,phone:"79361350155"},
-  ODINTSOVO:{name:"Одинцово",role:"Магазин",address:"Московская область, г. Одинцово, Можайское шоссе, д. 121",lat:55.681920,lon:37.290424,phone:"74951086700"},
-  LOBNENSKAYA:{name:"Лобненская",role:"Магазин",address:"г. Москва, ул. Лобненская, д. 4А",lat:55.889881,lon:37.537676,phone:"79030093525",note:"въезд со стороны ул. Софьи Ковалевской, КПП с охраной, говорить «на разгрузку в автозапчасти»"},
-  OSTASHKOVSKAYA:{name:"Осташковская",role:"Магазин",address:"г. Москва, ул. Осташковская, д. 22",lat:55.886342,lon:37.676026,phone:"79030155125"},
-  MKAD86_SERVICE:{name:"МКАД 86, Автосервис",role:"Получатель",address:"г. Москва, МКАД, 86-й километр, вл13с2",lat:null,lon:null,phone:"74959557988",note:"позвонить перед прибытием"},
-  MKAD86_STORE:{name:"МКАД 86, магазин (донор)",role:"Донор",address:"Московская область, г.о. Мытищи, пос. Нагорное, Липкинское шоссе, 1Б",lat:null,lon:null,phone:"79264000019",note:"заезд со стороны МКАД, на кругу 2-й съезд, от охранника позвонить получателю"},
-  GRANT:{name:"Котельники (Грант)",role:"Магазин",address:"Московская область, г. Люберцы, Новорязанское шоссе, д. 3",lat:null,lon:null,phone:"79253561470",note:"выгрузка на склад"}
-};
-
-const ROUTES = [
-  {id:"6",orig:"6",carrier:"Яндекс",days:"daily",origin:"TOM",time:"09:00",stops:["KETCH","PEROVO","MKAD86_SERVICE","MKAD86_STORE","TOM"]},
-  {id:"7Т",orig:"7",carrier:"Яндекс",days:"weekdays",origin:"TOM",time:"09:00",stops:["KHIMKI","TOM"]},
-  {id:"16",orig:"16",carrier:"Яндекс",days:"weekdays",origin:"TOM",time:"09:00",stops:["ODINTSOVO","SOSENSKOE","TOM"]},
-  {id:"16Т",orig:"16",carrier:"Яндекс",days:"weekdays",origin:"TOM",time:"15:15",stops:["ODINTSOVO","SOSENSKOE","PROFSOYUZNAYA"]},
-  {id:"21",orig:"21",carrier:"Яндекс",days:"weekdays",origin:"TOM",time:"15:15",stops:["DOMODEDOVO","LIPETSKAYA"]},
-  {id:"19",orig:"19",carrier:"Яндекс",days:"weekdays",origin:"TOM",time:"15:15",stops:["GRANT","LOBNENSKAYA","DOLGOPRUDNY"]},
-  {id:"18",orig:"18",carrier:"Яндекс",days:"weekdays",origin:"TOM",time:"15:15",stops:["OSTASHKOVSKAYA","KHIMKI"]},
-  {id:"24",orig:"24",carrier:"Яндекс",days:"weekdays",origin:"TOM",time:"15:15",stops:["KRASNOGORSK"]},
-  {id:"6Т",orig:"6",carrier:"Яндекс",days:"weekdays",origin:"TOM",time:"15:15",stops:["KETCH","PEROVO","MKAD86_SERVICE","MKAD86_STORE","TOM"]},
-  {id:"1",orig:"1",carrier:"Яндекс",days:"daily",origin:"KETCH",time:"16:00",stops:["ODINTSOVO","SOSENSKOE","PROFSOYUZNAYA"]},
-  {id:"2",orig:"2",carrier:"Яндекс",days:"daily",origin:"KETCH",time:"16:00",stops:["DOMODEDOVO","LIPETSKAYA","BRAT"]},
-  {id:"3",orig:"3",carrier:"Яндекс",days:"daily",origin:"KETCH",time:"16:00",stops:["OKTYABRSKY","KRASNAYA_GORKA","NEKRASOVKA"]},
-  {id:"4К",orig:"4",carrier:"Яндекс",days:"daily",origin:"KETCH",time:"16:00",stops:["PEROVO","DOLGOPRUDNY"]},
-  {id:"5",orig:"5",carrier:"Яндекс",days:"daily",origin:"KETCH",time:"16:00",stops:["LOBNENSKAYA","OSTASHKOVSKAYA"]},
-  {id:"6К",orig:"6",carrier:"Яндекс",days:"daily",origin:"KETCH",time:"16:00",stops:["KHIMKI","KRASNOGORSK"]},
-  {id:"24К",orig:"24",carrier:"Яндекс",days:"daily",origin:"KETCH",time:"18:15",stops:["DOMODEDOVO"]},
-  {id:"3К",orig:"3",carrier:"Яндекс",days:"daily",origin:"KETCH",time:"19:15",stops:["KRASNAYA_GORKA","NEKRASOVKA"]},
-  {id:"7",orig:"7",carrier:"Булгаков",days:"daily",origin:"TOM",time:"08:30",stops:["OSTASHKOVSKAYA","DOLGOPRUDNY","LOBNENSKAYA","TOM"]},
-  {id:"9",orig:"9",carrier:"Булгаков",days:"daily",origin:"TOM",time:"10:00",stops:["LIPETSKAYA","DOMODEDOVO","TOM"]},
-  {id:"4",orig:"4",carrier:"Булгаков",days:"weekends",origin:"TOM",time:"08:30",stops:["OKTYABRSKY","KRASNAYA_GORKA","NEKRASOVKA","TOM"]},
-  {id:"8",orig:"8",carrier:"Булгаков",days:"weekends",origin:"TOM",time:"09:00",stops:["PROFSOYUZNAYA","SOSENSKOE","KHIMKI","TOM"]},
-  {id:"10",orig:"10",carrier:"Булгаков",days:"weekends",origin:"TOM",time:"09:00",stops:["KRASNOGORSK","ODINTSOVO","TOM"]},
-  {id:"25",orig:"25",carrier:"РТК",days:"daily",origin:"KETCH",time:"11:00",stops:["TOM"],prelim:true},
-  {id:"26",orig:"26",carrier:"РТК",days:"daily",origin:"MAR",time:"13:00",stops:["TOM"],prelim:true},
-  {id:"27",orig:"27",carrier:"РТК",days:"daily",origin:"MASH",time:"13:00",stops:["TOM"],prelim:true},
-  {id:"28",orig:"28",carrier:"РТК",days:"daily",origin:"MASH",time:"17:00",stops:["TOM"],prelim:true}
-];
+let POINTS = {};
+let ROUTES = [];
+let DATA_LOADED = false;
 
 const DAY_LABEL={daily:"ежедневно",weekdays:"будни",weekends:"выходные"};
 const ORIGIN_ORDER=["KETCH","TOM","MAR","MASH","SAB"];
@@ -216,15 +163,6 @@ function isRC(key){const p=POINTS[key];return p&&(p.role==="РЦ"||p.role.starts
 const fDay=document.getElementById("fDay"),fCarrier=document.getElementById("fCarrier"),
       fOrigin=document.getElementById("fOrigin"),fPoint=document.getElementById("fPoint"),
       fSearch=document.getElementById("fSearch");
-
-[...new Set(ROUTES.map(r=>r.carrier))].forEach(c=>{const o=document.createElement("option");o.value=c;o.textContent=c;fCarrier.appendChild(o);});
-[...new Set(ROUTES.map(r=>r.origin))].sort((a,b)=>ORIGIN_ORDER.indexOf(a)-ORIGIN_ORDER.indexOf(b))
-  .forEach(k=>{const o=document.createElement("option");o.value=k;o.textContent=POINTS[k].name;fOrigin.appendChild(o);});
-
-Object.entries(POINTS)
-  .filter(([k])=>!isRC(k))
-  .sort((a,b)=>a[1].name.localeCompare(b[1].name))
-  .forEach(([k,p])=>{const o=document.createElement("option");o.value=k;o.textContent=p.name+" ("+p.role+")";fPoint.appendChild(o);});
 
 function filterRoutes(){
   const day=fDay.value,carrier=fCarrier.value,origin=fOrigin.value,point=fPoint.value;
@@ -271,6 +209,7 @@ function detailHtml(r){
 function plural(n,one,few,many){const n10=n%10,n100=n%100;if(n10===1&&n100!==11)return one;if(n10>=2&&n10<=4&&(n100<10||n100>=20))return few;return many;}
 
 function renderSchedule(){
+  if(!DATA_LOADED)return;
   const routes=filterRoutes();
   const root=document.getElementById("scheduleRoot");
   if(!routes.length){root.innerHTML='<div class="empty">Ничего не найдено. Ослабьте фильтры.</div>';return;}
@@ -328,21 +267,18 @@ function renderSchedule(){
 }
 
 function renderMatrix(){
+  if(!DATA_LOADED)return;
   const root=document.getElementById("matrixRoot");
   const selectedStore=fPoint.value;
 
-  // Уникальные колонки (РЦ + время), сортировка по времени, потом по порядку РЦ
   const colMap=new Map();
   ROUTES.forEach(r=>{const k=r.origin+"|"+r.time;if(!colMap.has(k))colMap.set(k,{origin:r.origin,time:r.time});});
   const cols=[...colMap.values()].sort((a,b)=>timeKey(a.time)-timeKey(b.time)||ORIGIN_ORDER.indexOf(a.origin)-ORIGIN_ORDER.indexOf(b.origin));
 
-  // Строки — все не-РЦ точки
   const stores=Object.entries(POINTS).filter(([k])=>!isRC(k)).sort((a,b)=>a[1].name.localeCompare(b[1].name));
 
-  // Заголовок
   const head=cols.map(c=>`<th class="time-line"><div>${POINTS[c.origin].name}</div><div>${c.time}</div></th>`).join("");
 
-  // Тело
   const body=stores.map(([sk,p])=>{
     const highlight=sk===selectedStore?"highlight":"";
     const cells=cols.map(c=>{
@@ -362,7 +298,6 @@ function renderMatrix(){
     </tr>`;
   }).join("");
 
-  // Если магазин выбран, считаем пустым ли он (нет ни одного маршрута)
   let notice="";
   if(selectedStore){
     const exists=stores.some(([sk])=>sk===selectedStore);
@@ -384,24 +319,61 @@ function renderMatrix(){
   </div>`;
 }
 
-document.querySelectorAll(".view-tab").forEach(tab=>{
-  tab.addEventListener("click",()=>{
-    document.querySelectorAll(".view-tab").forEach(t=>t.classList.remove("active"));
-    tab.classList.add("active");
-    document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
-    document.getElementById("view-"+tab.dataset.tab).classList.add("active");
-    if(tab.dataset.tab==="matrix")renderMatrix();else renderSchedule();
-  });
-});
+function initUI(){
+  [...new Set(ROUTES.map(r=>r.carrier))].forEach(c=>{const o=document.createElement("option");o.value=c;o.textContent=c;fCarrier.appendChild(o);});
+  [...new Set(ROUTES.map(r=>r.origin))].sort((a,b)=>ORIGIN_ORDER.indexOf(a)-ORIGIN_ORDER.indexOf(b))
+    .forEach(k=>{const o=document.createElement("option");o.value=k;o.textContent=POINTS[k].name;fOrigin.appendChild(o);});
 
-[fDay,fCarrier,fOrigin,fPoint].forEach(el=>el.addEventListener("change",()=>{
+  Object.entries(POINTS)
+    .filter(([k])=>!isRC(k))
+    .sort((a,b)=>a[1].name.localeCompare(b[1].name))
+    .forEach(([k,p])=>{const o=document.createElement("option");o.value=k;o.textContent=p.name+" ("+p.role+")";fPoint.appendChild(o);});
+
+  [fDay,fCarrier,fOrigin,fPoint].forEach(el=>el.addEventListener("change",()=>{renderSchedule();renderMatrix();}));
+  fSearch.addEventListener("input",renderSchedule);
+
+  document.querySelectorAll(".view-tab").forEach(tab=>{
+    tab.addEventListener("click",()=>{
+      document.querySelectorAll(".view-tab").forEach(t=>t.classList.remove("active"));
+      tab.classList.add("active");
+      document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
+      document.getElementById("view-"+tab.dataset.tab).classList.add("active");
+      if(tab.dataset.tab==="matrix")renderMatrix();else renderSchedule();
+    });
+  });
+
   renderSchedule();
   renderMatrix();
-}));
-fSearch.addEventListener("input",renderSchedule);
+}
 
-renderSchedule();
-renderMatrix();
+async function loadJson(url){
+  const res=await fetch(url+(url.includes("?")?"&":"?")+"v="+Date.now(),{cache:"no-store"});
+  if(!res.ok)throw new Error(url+": HTTP "+res.status);
+  return res.json();
+}
+
+async function loadData(){
+  const scheduleRoot=document.getElementById("scheduleRoot");
+  const matrixRoot=document.getElementById("matrixRoot");
+  scheduleRoot.innerHTML='<div class="empty">Загрузка данных…</div>';
+  matrixRoot.innerHTML="";
+  try{
+    const [points,routes]=await Promise.all([loadJson("points.json"),loadJson("routes.json")]);
+    POINTS=points; ROUTES=routes; DATA_LOADED=true;
+    initUI();
+  }catch(e){
+    scheduleRoot.innerHTML=`<div class="empty" style="color:#b42318">
+      Не удалось загрузить данные: ${e.message}.<br><br>
+      Если вы открыли файл двойным кликом (file://), браузер блокирует загрузку JSON.
+      Откройте страницу через GitHub Pages или локальный сервер:<br>
+      <code>python -m http.server</code> → <code>http://localhost:8000/</code>
+    </div>`;
+    matrixRoot.innerHTML="";
+    console.error(e);
+  }
+}
+
+loadData();
 </script>
 </body>
 </html>
